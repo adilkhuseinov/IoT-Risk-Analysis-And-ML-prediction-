@@ -1,0 +1,8 @@
+streamlit
+pandas
+plotly
+bcrypt
+python-dotenv
+pytest
+scikit-learn
+joblib

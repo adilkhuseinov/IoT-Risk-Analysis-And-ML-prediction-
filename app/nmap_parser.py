@@ -1,0 +1,69 @@
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+
+def parse_nmap_xml(xml_path: str | Path) -> list[dict]:
+    root = ET.parse(xml_path).getroot()
+    devices = []
+
+    for host in root.findall("host"):
+        status = host.find("status")
+
+        if status is None or status.get("state") != "up":
+            continue
+
+        ip_address = None
+        mac_address = None
+        vendor = None
+
+        for address in host.findall("address"):
+            address_type = address.get("addrtype")
+
+            if address_type == "ipv4":
+                ip_address = address.get("addr")
+
+            elif address_type == "mac":
+                mac_address = address.get("addr")
+                vendor = address.get("vendor")
+
+        if not ip_address:
+            continue
+
+        services = []
+
+        for port in host.findall("./ports/port"):
+            state = port.find("state")
+
+            if state is None or state.get("state") != "open":
+                continue
+
+            service = port.find("service")
+
+            services.append(
+                {
+                    "port": int(port.get("portid")),
+                    "protocol": port.get("protocol", "tcp"),
+                    "service_name": (
+                        service.get("name") if service is not None else None
+                    ),
+                    "product": (
+                        service.get("product") if service is not None else None
+                    ),
+                    "version": (
+                        service.get("version") if service is not None else None
+                    ),
+                }
+            )
+
+        devices.append(
+            {
+                "ip_address": ip_address,
+                "mac_address": mac_address,
+                "vendor": vendor or "Unknown",
+                "device_type": "Unknown",
+                "identity_confidence": None,
+                "services": services,
+            }
+        )
+
+    return devices

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<?xml-stylesheet href="file:///usr/bin/../share/nmap/nmap.xsl" type="text/xsl"?>
+<!-- Nmap 7.98 scan initiated Fri Dec  4 17:41:26 2026 as: nmap -sV -Pn -p 21,23,80,443 -oX /tmp/iot-lab-scan.xml 172.28.0.10 172.28.0.20 172.28.0.30 -->
+<nmaprun scanner="nmap" args="nmap -sV -Pn -p 21,23,80,443 -oX /tmp/iot-lab-scan.xml 172.28.0.10 172.28.0.20 172.28.0.30" start="1796377286" startstr="Fri Dec  4 17:41:26 2026" version="7.98" xmloutputversion="1.05">
+<scaninfo type="connect" protocol="tcp" numservices="4" services="21,23,80,443"/>
+<verbose level="0"/>
+<debugging level="0"/>
+<host starttime="1796377287" endtime="1796377339"><status state="up" reason="user-set" reason_ttl="0"/>
+<address addr="172.28.0.10" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<ports><port protocol="tcp" portid="21"><state state="closed" reason="conn-refused" reason_ttl="0"/><service name="ftp" method="table" conf="3"/></port>
+<port protocol="tcp" portid="23"><state state="closed" reason="conn-refused" reason_ttl="0"/><service name="telnet" method="table" conf="3"/></port>
+<port protocol="tcp" portid="80"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="http" product="nginx" version="1.31.10" method="probed" conf="10"><cpe>cpe:/a:igor_sysoev:nginx:1.31.10</cpe></service></port>
+<port protocol="tcp" portid="443"><state state="closed" reason="conn-refused" reason_ttl="0"/><service name="https" method="table" conf="3"/></port>
+</ports>
+<times srtt="614" rttvar="2462" to="100000"/>
+</host>
+<host starttime="1796377287" endtime="1796377339"><status state="up" reason="user-set" reason_ttl="0"/>
+<address addr="172.28.0.20" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<ports><port protocol="tcp" portid="21"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="echo" method="probed" conf="10"/></port>
+<port protocol="tcp" portid="23"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="echo" method="probed" conf="10"/></port>
+<port protocol="tcp" portid="80"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="echo" method="probed" conf="10"/></port>
+<port protocol="tcp" portid="443"><state state="closed" reason="conn-refused" reason_ttl="0"/><service name="https" method="table" conf="3"/></port>
+</ports>
+<times srtt="864" rttvar="2547" to="100000"/>
+</host>
+<host starttime="1796377287" endtime="1796377339"><status state="up" reason="user-set" reason_ttl="0"/>
+<address addr="172.28.0.30" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<ports><port protocol="tcp" portid="21"><state state="closed" reason="conn-refused" reason_ttl="0"/><service name="ftp" method="table" conf="3"/></port>
+<port protocol="tcp" portid="23"><state state="closed" reason="conn-refused" reason_ttl="0"/><service name="telnet" method="table" conf="3"/></port>
+<port protocol="tcp" portid="80"><state state="closed" reason="conn-refused" reason_ttl="0"/><service name="http" method="table" conf="3"/></port>
+<port protocol="tcp" portid="443"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="https" servicefp="SF-Port443-TCP:V=7.98%T=SSL%I=7%D=12/4%Time=6B128ACE%P=aarch64-unknown-linux-gnu%r(NULL,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(GetRequest,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(HTTPOptions,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(FourOhFourRequest,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(tor-versions,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(GenericLines,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(RTSPRequest,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(RPCCheck,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(DNSVersionBindReqTCP,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(DNSStatusRequestTCP,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(Help,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(SSLSessionReq,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(TerminalServerCookie,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(TLSSessionReq,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(Kerberos,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(SMBProgNeg,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(X11Probe,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(LPDString,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(LDAPSearchReq,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(LDAPBindReq,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(SIPOptions,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(LANDesk-RC,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(TerminalServer,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(NCP,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(NotesRPC,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(JavaRMI,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(WMSRequest,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(oracle-tns,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(ms-sql-s,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(afp,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;)%r(giop,13,&quot;IoT\x20HTTPS\x20endpoint\n&quot;);" tunnel="ssl" method="table" conf="3"/></port>
+</ports>
+<times srtt="730" rttvar="2468" to="100000"/>
+</host>
+<runstats><finished time="1796377339" timestr="Fri Dec  4 17:42:19 2026" summary="Nmap done at Fri Dec  4 17:42:19 2026; 3 IP addresses (3 hosts up) scanned in 52.84 seconds" elapsed="52.84" exit="success"/><hosts up="3" down="0" total="3"/>
+</runstats>
+</nmaprun>
