@@ -1,0 +1,14 @@
+profile_id,container_name,source_type,scan_file,ip_address,observed_services,open_port_count,service_count,has_telnet,has_ftp,has_http,has_https,has_remote_admin,insecure_service_count,unknown_service_count
+lab-ssh-only,iot-ssh-only,simulated,stage1-profiles-2026-12-06.xml,172.28.0.80,22/tcp ssh,1,1,0,0,0,0,1,0,0
+lab-http-https,iot-http-https,simulated,stage1-profiles-2026-12-06.xml,172.28.0.90,80/tcp http; 443/tcp https,2,2,0,0,1,1,0,1,0
+lab-ftp-http,iot-ftp-http,simulated,stage1-profiles-2026-12-06.xml,172.28.0.100,21/tcp ftp; 80/tcp http,2,2,0,1,1,0,0,2,0
+lab-ftp-telnet,iot-ftp-telnet,simulated,stage1-profiles-2026-12-06.xml,172.28.0.110,21/tcp ftp; 23/tcp telnet,2,2,1,1,0,0,0,2,0
+lab-ssh-https,iot-ssh-https,simulated,stage1-profiles-2026-12-06.xml,172.28.0.120,22/tcp ssh; 443/tcp https,2,2,0,0,0,1,1,0,0
+lab-dual-https,iot-dual-https,simulated,stage1-profiles-2026-12-06.xml,172.28.0.130,443/tcp https; 8443/tcp https,2,2,0,0,0,1,0,0,0
+lab-ssh-http,iot-ssh-http,simulated,stage1-profiles-2026-12-06.xml,172.28.0.140,22/tcp ssh; 80/tcp http,2,2,0,0,1,0,1,1,0
+lab-dual-http,iot-dual-http,simulated,stage1-profiles-2026-12-06.xml,172.28.0.150,80/tcp http; 8080/tcp http,2,2,0,0,1,0,0,1,0
+lab-ftp-https,iot-ftp-https,simulated,stage1-profiles-2026-12-06.xml,172.28.0.160,21/tcp ftp; 443/tcp https,2,2,0,1,0,1,0,1,0
+lab-ssh-telnet,iot-ssh-telnet,simulated,stage1-profiles-2026-12-06.xml,172.28.0.170,22/tcp ssh; 23/tcp telnet,2,2,1,0,0,0,1,1,0
+lab-ftp-webtls,iot-ftp-webtls,simulated,stage1-profiles-2026-12-06.xml,172.28.0.180,21/tcp ftp; 80/tcp http; 443/tcp https,3,3,0,1,1,1,0,2,0
+lab-ftp-webtel,iot-ftp-webtel,simulated,stage1-profiles-2026-12-06.xml,172.28.0.190,21/tcp ftp; 23/tcp telnet; 80/tcp http,3,3,1,1,1,0,0,3,0
+lab-ssh-dualtls,iot-ssh-dualtls,simulated,stage1-profiles-2026-12-06.xml,172.28.0.200,22/tcp ssh; 443/tcp https; 8443/tcp https,3,3,0,0,0,1,1,0,0

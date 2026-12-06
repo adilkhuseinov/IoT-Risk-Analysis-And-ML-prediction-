@@ -39,13 +39,18 @@ def parse_nmap_xml(xml_path: str | Path) -> list[dict]:
 
             service = port.find("service")
 
+            service_name = service.get("name") if service is not None else None
+            if (
+                service is not None
+                and service_name == "http"
+                and service.get("tunnel") == "ssl"
+            ):
+                service_name = "https"
             services.append(
                 {
                     "port": int(port.get("portid")),
                     "protocol": port.get("protocol", "tcp"),
-                    "service_name": (
-                        service.get("name") if service is not None else None
-                    ),
+                    "service_name": service_name,
                     "product": (
                         service.get("product") if service is not None else None
                     ),

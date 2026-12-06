@@ -1,0 +1,21 @@
+profile_id,container_name,ip_address,expected_ports,note
+lab-http-only,iot-medium-web,172.28.0.10,80/tcp,Existing nginx HTTP
+lab-echo-ports,iot-high-exposure,172.28.0.20,21/tcp;23/tcp;80/tcp,Existing echo services; do not infer FTP or Telnet from ports
+lab-uncertain-tls,iot-low-https,172.28.0.30,443/tcp,Existing unrecognized TLS endpoint; review separately
+lab-telnet-only,iot-high-telnet,172.28.0.40,23/tcp,Existing BusyBox Telnet
+lab-ftp-disabled,iot-ftp-only,172.28.0.50,21/tcp,Existing vsftpd with local and anonymous login disabled
+lab-telnet-http,iot-high-http-telnet,172.28.0.60,23/tcp;80/tcp,Existing BusyBox Telnet and HTTP
+lab-https-only,iot-low-real-https,172.28.0.70,443/tcp,Existing nginx HTTPS
+lab-ssh-only,iot-ssh-only,172.28.0.80,22/tcp,New Dropbear SSH
+lab-http-https,iot-http-https,172.28.0.90,80/tcp;443/tcp,New nginx HTTP and HTTPS
+lab-ftp-http,iot-ftp-http,172.28.0.100,21/tcp;80/tcp,New anonymous FTP and nginx HTTP
+lab-ftp-telnet,iot-ftp-telnet,172.28.0.110,21/tcp;23/tcp,New anonymous FTP and BusyBox Telnet
+lab-ssh-https,iot-ssh-https,172.28.0.120,22/tcp;443/tcp,New Dropbear SSH and nginx HTTPS
+lab-dual-https,iot-dual-https,172.28.0.130,443/tcp;8443/tcp,New nginx HTTPS on two ports
+lab-ssh-http,iot-ssh-http,172.28.0.140,22/tcp;80/tcp,New Dropbear SSH and nginx HTTP
+lab-dual-http,iot-dual-http,172.28.0.150,80/tcp;8080/tcp,New nginx HTTP on two ports
+lab-ftp-https,iot-ftp-https,172.28.0.160,21/tcp;443/tcp,New anonymous FTP and nginx HTTPS
+lab-ssh-telnet,iot-ssh-telnet,172.28.0.170,22/tcp;23/tcp,New Dropbear SSH and BusyBox Telnet
+lab-ftp-webtls,iot-ftp-webtls,172.28.0.180,21/tcp;80/tcp;443/tcp,New FTP and nginx HTTP and HTTPS
+lab-ftp-webtel,iot-ftp-webtel,172.28.0.190,21/tcp;23/tcp;80/tcp,New FTP and HTTP and Telnet
+lab-ssh-dualtls,iot-ssh-dualtls,172.28.0.200,22/tcp;443/tcp;8443/tcp,New SSH and nginx HTTPS on two ports
