@@ -60,6 +60,7 @@ def init_db() -> None:
                 service_name TEXT,
                 product TEXT,
                 version TEXT,
+                extra_info TEXT,
                 FOREIGN KEY (device_id) REFERENCES device_observation(device_id)
                     ON DELETE CASCADE
             );
@@ -111,6 +112,15 @@ def init_db() -> None:
             );
             """
         )
+
+        columns = {
+            row["name"]
+            for row in connection.execute("PRAGMA table_info(service_observation)")
+        }
+        if "extra_info" not in columns:
+            connection.execute(
+                "ALTER TABLE service_observation ADD COLUMN extra_info TEXT"
+            )
 
 
 if __name__ == "__main__":

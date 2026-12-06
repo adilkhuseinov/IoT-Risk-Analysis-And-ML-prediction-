@@ -11,7 +11,8 @@ def test_parser_reads_open_services(tmp_path):
         <ports>
           <port protocol="tcp" portid="80">
             <state state="open"/>
-            <service name="http" product="nginx" version="1.0"/>
+            <service name="http" product="nginx" version="1.0"
+                     extrainfo="test service note"/>
           </port>
           <port protocol="tcp" portid="23">
             <state state="closed"/>
@@ -33,6 +34,7 @@ def test_parser_reads_open_services(tmp_path):
     assert len(devices[0]["services"]) == 1
     assert devices[0]["services"][0]["port"] == 80
     assert devices[0]["services"][0]["service_name"] == "http"
+    assert devices[0]["services"][0]["extra_info"] == "test service note"
 
 
 def test_parser_skips_down_hosts(tmp_path):

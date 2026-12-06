@@ -1,0 +1,87 @@
+{
+  "dataset": "UNSW-NB15",
+  "target": "normal versus attack",
+  "training_rows": 175341,
+  "testing_rows": 82332,
+  "feature_columns": [
+    "dur",
+    "spkts",
+    "dpkts",
+    "sbytes",
+    "dbytes",
+    "rate",
+    "sttl",
+    "dttl",
+    "sload",
+    "dload",
+    "sloss",
+    "dloss",
+    "sinpkt",
+    "dinpkt",
+    "sjit",
+    "djit",
+    "swin",
+    "stcpb",
+    "dtcpb",
+    "dwin",
+    "tcprtt",
+    "synack",
+    "ackdat",
+    "smean",
+    "dmean",
+    "trans_depth",
+    "response_body_len",
+    "ct_srv_src",
+    "ct_state_ttl",
+    "ct_dst_ltm",
+    "ct_src_dport_ltm",
+    "ct_dst_sport_ltm",
+    "ct_dst_src_ltm",
+    "is_ftp_login",
+    "ct_ftp_cmd",
+    "ct_flw_http_mthd",
+    "ct_src_ltm",
+    "ct_srv_dst",
+    "is_sm_ips_ports",
+    "proto",
+    "service",
+    "state"
+  ],
+  "classification_report": {
+    "0": {
+      "precision": 0.9556449099183343,
+      "recall": 0.8286216216216217,
+      "f1-score": 0.8876118236298891,
+      "support": 37000.0
+    },
+    "1": {
+      "precision": 0.8738109452736318,
+      "recall": 0.9686093708638489,
+      "f1-score": 0.918771316775125,
+      "support": 45332.0
+    },
+    "accuracy": 0.9056988777146189,
+    "macro avg": {
+      "precision": 0.914727927595983,
+      "recall": 0.8986154962427353,
+      "f1-score": 0.9031915702025071,
+      "support": 82332.0
+    },
+    "weighted avg": {
+      "precision": 0.9105871281898003,
+      "recall": 0.9056988777146189,
+      "f1-score": 0.9047682408584253,
+      "support": 82332.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      30659,
+      6341
+    ],
+    [
+      1423,
+      43909
+    ]
+  ]
+}

@@ -62,7 +62,7 @@ def review_rows(connection: sqlite3.Connection, scan_id: int, source_type: str) 
         services = [
             dict(service)
             for service in connection.execute(
-                """SELECT port, protocol, service_name, product, version
+                """SELECT port, protocol, service_name, product, version, extra_info
                    FROM service_observation WHERE device_id = ?
                    ORDER BY port, protocol""",
                 (device["device_id"],),
@@ -70,8 +70,17 @@ def review_rows(connection: sqlite3.Connection, scan_id: int, source_type: str) 
         ]
         features = extract_features({**dict(device), "services": services})
         observed_services = "; ".join(
-            f"{service['port']}/{service['protocol']} "
-            f"{service['service_name'] or 'unidentified'}"
+            " ".join(
+                str(part)
+                for part in (
+                    f"{service['port']}/{service['protocol']}",
+                    service["service_name"] or "unidentified",
+                    service["product"],
+                    service["version"],
+                    f"({service['extra_info']})" if service["extra_info"] else None,
+                )
+                if part
+            )
             for service in services
         )
         rows.append(

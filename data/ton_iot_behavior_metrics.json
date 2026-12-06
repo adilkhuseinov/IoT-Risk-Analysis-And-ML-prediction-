@@ -1,0 +1,70 @@
+{
+  "dataset": "ToN_IoT train_test_network.csv",
+  "features": [
+    "src_port",
+    "dst_port",
+    "duration",
+    "src_bytes",
+    "dst_bytes",
+    "missed_bytes",
+    "src_pkts",
+    "src_ip_bytes",
+    "dst_pkts",
+    "dst_ip_bytes",
+    "dns_qclass",
+    "dns_qtype",
+    "dns_rcode",
+    "http_request_body_len",
+    "http_response_body_len",
+    "http_status_code",
+    "proto",
+    "service",
+    "conn_state",
+    "ssl_version",
+    "http_method",
+    "http_version"
+  ],
+  "target": "label",
+  "split": "source-grouped",
+  "training_rows": 202327,
+  "testing_rows": 8716,
+  "training_sources": 40,
+  "testing_sources": 11,
+  "classification_report": {
+    "0": {
+      "precision": 0.9964228444554089,
+      "recall": 0.986686209844876,
+      "f1-score": 0.991530624769854,
+      "support": 8187.0
+    },
+    "1": {
+      "precision": 0.8210180623973727,
+      "recall": 0.945179584120983,
+      "f1-score": 0.8787346221441125,
+      "support": 529.0
+    },
+    "accuracy": 0.9841670491050941,
+    "macro avg": {
+      "precision": 0.9087204534263909,
+      "recall": 0.9659328969829295,
+      "f1-score": 0.9351326234569832,
+      "support": 8716.0
+    },
+    "weighted avg": {
+      "precision": 0.9857770058013587,
+      "recall": 0.9841670491050941,
+      "f1-score": 0.9846846994154462,
+      "support": 8716.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      8078,
+      109
+    ],
+    [
+      29,
+      500
+    ]
+  ]
+}

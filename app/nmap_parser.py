@@ -52,6 +52,9 @@ def parse_nmap_xml(xml_path: str | Path) -> list[dict]:
                     "version": (
                         service.get("version") if service is not None else None
                     ),
+                    "extra_info": (
+                        service.get("extrainfo") if service is not None else None
+                    ),
                 }
             )
 

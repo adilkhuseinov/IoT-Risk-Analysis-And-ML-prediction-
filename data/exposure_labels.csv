@@ -1,0 +1,1 @@
+observation_id,source_type,scan_date,target_range,ip_address,mac_address,vendor,device_type,identity_confidence,open_port_count,service_count,has_telnet,has_ftp,has_http,has_https,has_remote_admin,insecure_service_count,unknown_service_count,risk_level,label_reason,reviewer

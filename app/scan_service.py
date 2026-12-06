@@ -81,9 +81,10 @@ def _save_scan(
                         protocol,
                         service_name,
                         product,
-                        version
+                        version,
+                        extra_info
                     )
-                    VALUES (?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         device_id,
@@ -92,6 +93,7 @@ def _save_scan(
                         service["service_name"],
                         service["product"],
                         service["version"],
+                        service.get("extra_info"),
                     ),
                 )
 
