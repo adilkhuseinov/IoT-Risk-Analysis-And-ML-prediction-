@@ -1,0 +1,23 @@
+Set up Ubuntu once:
+
+sudo apt update
+sudo apt install git-lfs
+git lfs install
+cd ~/Desktop/IoT-Risk
+git status
+git pull --ff-only origin main
+git lfs pull
+
+Use your actual project folder if its name differs. Do the pull when git status shows no local changes; if it shows changes, send me the output before pulling.
+
+After you change a file in data/:
+
+git status --short
+git add data/NAME_OF_FILE
+git commit -m "Update training data"
+git push origin main
+
+Then, on your Mac:
+
+git pull --ff-only origin main
+git lfs pull
