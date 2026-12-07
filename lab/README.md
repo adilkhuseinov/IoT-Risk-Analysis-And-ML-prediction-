@@ -43,3 +43,10 @@ trust for external clients. The profiles remain simulated service-exposure
 examples; their labels require review before supervised training.
 The existing saved ML model still uses its earlier feature set. The new MQTT
 features are collected for the next exposure-model training step.
+
+Application scan 13 recorded all 23 containers in
+`data/exposure_review_scan_13.csv`. Its proposed review file is
+`data/exposure_review_scan_13_labeled.csv`: five low, eight medium, eight
+high, and two unlabeled observations. The first twenty profiles also occur
+in scan 12, so these repeated rows must not be counted as independent
+training examples.
