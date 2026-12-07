@@ -4,7 +4,11 @@ set -eu
 # Run on the isolated Ubuntu Docker host with root privileges for tcpdump.
 # The output directory is exclusive: an earlier capture is never replaced.
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-OUT_DIR="$ROOT/data/external/lab-captures/zeek-benign-web-mix"
+CAPTURE_NAME=${1:-zeek-benign-web-mix}
+case "$CAPTURE_NAME" in
+    ''|*[!A-Za-z0-9_-]*) echo "Invalid capture name" >&2; exit 1 ;;
+esac
+OUT_DIR="$ROOT/data/external/lab-captures/$CAPTURE_NAME"
 BRIDGE=br-c155c2d636aa
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -71,7 +75,12 @@ dual-https-8443,https://172.28.0.130:8443
 https-mqtts,https://172.28.0.220:443
 PROFILES
 
+sleep 3
 stop_capture
 trap - EXIT HUP INT TERM
+if [ "$(wc -c < "$OUT_DIR/capture.pcap")" -le 24 ]; then
+    echo "Capture has no packets; inspect $OUT_DIR before retrying" >&2
+    exit 1
+fi
 chown -R parallels:parallels "$OUT_DIR"
 echo "Captured $(($(wc -l < "$OUT_DIR/requests.csv") - 1)) benign requests in $OUT_DIR"
