@@ -1,6 +1,6 @@
 FROM nginx:alpine
 
-RUN apk add --no-cache busybox-extras dropbear openssl vsftpd
+RUN apk add --no-cache busybox-extras dropbear mosquitto openssl vsftpd
 
 COPY start-profile.sh /usr/local/bin/start-profile
 RUN chmod 755 /usr/local/bin/start-profile

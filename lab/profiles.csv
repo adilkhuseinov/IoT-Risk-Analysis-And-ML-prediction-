@@ -19,3 +19,6 @@ lab-ssh-telnet,iot-ssh-telnet,172.28.0.170,22/tcp;23/tcp,New Dropbear SSH and Bu
 lab-ftp-webtls,iot-ftp-webtls,172.28.0.180,21/tcp;80/tcp;443/tcp,New FTP and nginx HTTP and HTTPS
 lab-ftp-webtel,iot-ftp-webtel,172.28.0.190,21/tcp;23/tcp;80/tcp,New FTP and HTTP and Telnet
 lab-ssh-dualtls,iot-ssh-dualtls,172.28.0.200,22/tcp;443/tcp;8443/tcp,New SSH and nginx HTTPS on two ports
+lab-mqtts-only,iot-mqtts-only,172.28.0.210,8883/tcp,New authenticated MQTT over TLS
+lab-https-mqtts,iot-https-mqtts,172.28.0.220,443/tcp;8883/tcp,New HTTPS and authenticated MQTT over TLS
+lab-dualhttps-mqtts,iot-dualhttps-mqtts,172.28.0.230,443/tcp;8443/tcp;8883/tcp,New HTTPS on two ports and authenticated MQTT over TLS

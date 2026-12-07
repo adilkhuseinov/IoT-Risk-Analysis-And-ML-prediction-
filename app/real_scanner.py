@@ -7,7 +7,7 @@ from app.nmap_parser import parse_nmap_xml
 from app.validation import validate_private_network
 
 
-SCAN_PORTS = "21,22,23,80,443,8080,8443"
+SCAN_PORTS = "21,22,23,80,443,1883,8080,8443,8883"
 
 
 def find_scan_interface(target_range: str) -> str:

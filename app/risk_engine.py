@@ -44,6 +44,17 @@ def assess_device(device: dict, services: list[dict]) -> dict:
             }
         )
 
+    if "mqtt" in service_names:
+        score += 2
+        reasons.append("Unencrypted MQTT is exposed.")
+        recommendations.append(
+            {
+                "message": "Review whether MQTT should use TLS and require authentication.",
+                "priority": "medium",
+                "requires_confirmation": 1,
+            }
+        )
+
     remote_admin_services = {"ssh", "rdp", "vnc"}
     exposed_remote_admin = service_names.intersection(remote_admin_services)
 

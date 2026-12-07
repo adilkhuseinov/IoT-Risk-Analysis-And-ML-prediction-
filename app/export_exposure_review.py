@@ -16,6 +16,8 @@ FEATURE_COLUMNS = (
     "has_ftp",
     "has_http",
     "has_https",
+    "has_mqtt",
+    "has_mqtts",
     "has_remote_admin",
     "insecure_service_count",
     "unknown_service_count",

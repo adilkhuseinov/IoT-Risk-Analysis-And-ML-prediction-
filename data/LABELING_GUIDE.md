@@ -85,6 +85,10 @@ For the current service-exposure review:
 
 - HTTPS alone is low. Reachable SSH without another concern is medium because
   its necessity and access restrictions have not been verified.
+- MQTT over TLS can be low when the lab scan identifies the TLS tunnel and a
+  separate lab probe confirms anonymous MQTT access is denied. A scanned TLS
+  port alone does not establish certificate trust or authentication policy on
+  an arbitrary device.
 - HTTP alone, FTP alone, or HTTP alongside HTTPS is medium. A disabled FTP
   login does not remove the observable open FTP service; record that
   limitation in the label reason.

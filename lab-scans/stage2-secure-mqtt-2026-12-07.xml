@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<?xml-stylesheet href="file:///usr/bin/../share/nmap/nmap.xsl" type="text/xsl"?>
+<!-- Nmap 7.98 scan initiated Mon Dec  7 15:23:16 2026 as: nmap -sV -&#45;version-light -Pn -p 443,8443,8883 -oX /home/parallels/Desktop/IoT-Risk/lab-scans/stage2-secure-mqtt-2026-12-07.xml 172.28.0.210 172.28.0.220 172.28.0.230 -->
+<nmaprun scanner="nmap" args="nmap -sV -&#45;version-light -Pn -p 443,8443,8883 -oX /home/parallels/Desktop/IoT-Risk/lab-scans/stage2-secure-mqtt-2026-12-07.xml 172.28.0.210 172.28.0.220 172.28.0.230" start="1796628196" startstr="Mon Dec  7 15:23:16 2026" version="7.98" xmloutputversion="1.05">
+<scaninfo type="connect" protocol="tcp" numservices="3" services="443,8443,8883"/>
+<verbose level="0"/>
+<debugging level="0"/>
+<host starttime="1796628198" endtime="1796628210"><status state="up" reason="user-set" reason_ttl="0"/>
+<address addr="172.28.0.210" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<ports><port protocol="tcp" portid="443"><state state="closed" reason="conn-refused" reason_ttl="0"/><service name="https" method="table" conf="3"/></port>
+<port protocol="tcp" portid="8443"><state state="closed" reason="conn-refused" reason_ttl="0"/><service name="https-alt" method="table" conf="3"/></port>
+<port protocol="tcp" portid="8883"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="mqtt" tunnel="ssl" method="probed" conf="10"/></port>
+</ports>
+<times srtt="261" rttvar="2919" to="100000"/>
+</host>
+<host starttime="1796628198" endtime="1796628210"><status state="up" reason="user-set" reason_ttl="0"/>
+<address addr="172.28.0.220" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<ports><port protocol="tcp" portid="443"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="http" product="nginx" version="1.31.10" tunnel="ssl" method="probed" conf="10"><cpe>cpe:/a:igor_sysoev:nginx:1.31.10</cpe></service></port>
+<port protocol="tcp" portid="8443"><state state="closed" reason="conn-refused" reason_ttl="0"/><service name="https-alt" method="table" conf="3"/></port>
+<port protocol="tcp" portid="8883"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="mqtt" tunnel="ssl" method="probed" conf="10"/></port>
+</ports>
+<times srtt="403" rttvar="2931" to="100000"/>
+</host>
+<host starttime="1796628198" endtime="1796628210"><status state="up" reason="user-set" reason_ttl="0"/>
+<address addr="172.28.0.230" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<ports><port protocol="tcp" portid="443"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="http" product="nginx" version="1.31.10" tunnel="ssl" method="probed" conf="10"><cpe>cpe:/a:igor_sysoev:nginx:1.31.10</cpe></service></port>
+<port protocol="tcp" portid="8443"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="http" product="nginx" version="1.31.10" tunnel="ssl" method="probed" conf="10"><cpe>cpe:/a:igor_sysoev:nginx:1.31.10</cpe></service></port>
+<port protocol="tcp" portid="8883"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="mqtt" tunnel="ssl" method="probed" conf="10"/></port>
+</ports>
+<times srtt="324" rttvar="2923" to="100000"/>
+</host>
+<runstats><finished time="1796628210" timestr="Mon Dec  7 15:23:30 2026" summary="Nmap done at Mon Dec  7 15:23:30 2026; 3 IP addresses (3 hosts up) scanned in 13.71 seconds" elapsed="13.71" exit="success"/><hosts up="3" down="0" total="3"/>
+</runstats>
+</nmaprun>

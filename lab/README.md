@@ -23,3 +23,23 @@ It uses the existing active admin account to record the scan.
 
 These containers emulate network service exposure. They are not independent
 physical IoT devices or evidence of confirmed vulnerabilities.
+
+## Stage 2: protected MQTT profiles
+
+Run `sh lab/create-secure-profiles.sh` to add three more containers at
+`.210`, `.220`, and `.230`. They run MQTT over TLS on port 8883 with
+anonymous connections disabled. The latter two also run HTTPS. The app
+scanner now includes MQTT ports 1883 and 8883 and exports separate `has_mqtt`
+and `has_mqtts` features.
+
+The saved Nmap evidence is `lab-scans/stage2-secure-mqtt-2026-12-07.xml`.
+Inside Ubuntu, `python3 lab/verify_secure_profiles.py --live` checks the
+parsed service names, TLS handshakes, and rejection of an anonymous MQTT
+connection. It writes `lab-scans/stage2-secure-profiles.csv`.
+
+The lab certificates are self-signed. The live check confirms an encrypted
+connection and anonymous rejection, but it does not establish certificate
+trust for external clients. The profiles remain simulated service-exposure
+examples; their labels require review before supervised training.
+The existing saved ML model still uses its earlier feature set. The new MQTT
+features are collected for the next exposure-model training step.

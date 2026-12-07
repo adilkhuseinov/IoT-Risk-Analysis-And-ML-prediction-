@@ -1,4 +1,4 @@
-INSECURE_SERVICES = {"telnet", "ftp", "http"}
+INSECURE_SERVICES = {"telnet", "ftp", "http", "mqtt"}
 REMOTE_ADMIN_SERVICES = {"ssh", "rdp", "vnc"}
 
 
@@ -24,6 +24,10 @@ def extract_features(device: dict) -> dict:
 
     has_https = int("https" in service_names)
 
+    has_mqtt = int("mqtt" in service_names)
+
+    has_mqtts = int("mqtts" in service_names)
+
     has_remote_admin = int(
         bool(service_names.intersection(REMOTE_ADMIN_SERVICES))
     )
@@ -32,6 +36,7 @@ def extract_features(device: dict) -> dict:
         has_telnet
         + has_ftp
         + has_http
+        + has_mqtt
     )
 
     return {
@@ -45,6 +50,8 @@ def extract_features(device: dict) -> dict:
         "has_ftp": has_ftp,
         "has_http": has_http,
         "has_https": has_https,
+        "has_mqtt": has_mqtt,
+        "has_mqtts": has_mqtts,
         "has_remote_admin": has_remote_admin,
         "insecure_service_count": insecure_service_count,
         "unknown_service_count": sum(

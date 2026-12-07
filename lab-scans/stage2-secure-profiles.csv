@@ -1,0 +1,4 @@
+ip_address,source_type,observed_services,open_port_count,has_https,has_mqtt,has_mqtts,rule_risk,tls_version,anonymous_mqtt
+172.28.0.210,simulated,8883/tcp mqtts,1,0,0,1,low,TLSv1.3,denied
+172.28.0.220,simulated,443/tcp https; 8883/tcp mqtts,2,1,0,1,low,TLSv1.3,denied
+172.28.0.230,simulated,443/tcp https; 8443/tcp https; 8883/tcp mqtts,3,1,0,1,low,TLSv1.3,denied

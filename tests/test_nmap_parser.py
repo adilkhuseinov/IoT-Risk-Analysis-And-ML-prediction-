@@ -83,3 +83,48 @@ def test_tls_http_is_stored_as_https_for_risk_assessment(tmp_path):
     assert features["has_http"] == 0
     assert features["has_https"] == 1
     assert assess_device(device, device["services"])["risk_level"] == "low"
+
+
+def test_tls_mqtt_and_plain_mqtt_have_distinct_exposure_features(tmp_path):
+    xml = """
+    <nmaprun>
+      <host>
+        <status state="up"/>
+        <address addr="172.28.0.210" addrtype="ipv4"/>
+        <ports>
+          <port protocol="tcp" portid="8883">
+            <state state="open"/>
+            <service name="mqtt" tunnel="ssl" method="probed"/>
+          </port>
+        </ports>
+      </host>
+      <host>
+        <status state="up"/>
+        <address addr="172.28.0.211" addrtype="ipv4"/>
+        <ports>
+          <port protocol="tcp" portid="1883">
+            <state state="open"/>
+            <service name="mqtt" method="probed"/>
+          </port>
+        </ports>
+      </host>
+    </nmaprun>
+    """
+    xml_path = tmp_path / "mqtt_scan.xml"
+    xml_path.write_text(xml, encoding="utf-8")
+
+    protected, plain = parse_nmap_xml(xml_path)
+    protected_features = extract_features(protected)
+    plain_features = extract_features(plain)
+
+    assert protected["services"][0]["service_name"] == "mqtts"
+    assert protected_features["has_mqtts"] == 1
+    assert protected_features["has_mqtt"] == 0
+    assert protected_features["insecure_service_count"] == 0
+    assert assess_device(protected, protected["services"])["risk_level"] == "low"
+
+    assert plain["services"][0]["service_name"] == "mqtt"
+    assert plain_features["has_mqtts"] == 0
+    assert plain_features["has_mqtt"] == 1
+    assert plain_features["insecure_service_count"] == 1
+    assert assess_device(plain, plain["services"])["risk_level"] == "medium"
