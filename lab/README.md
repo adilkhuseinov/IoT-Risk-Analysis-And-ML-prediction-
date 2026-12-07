@@ -141,3 +141,38 @@ container at `.150` served the HTTP requests on both ports. This pattern
 suggests port sensitivity in this lab sample; it does not establish general
 false-positive rates or attack detection. The model is still unsuitable for
 live alerts without broader, independent validation.
+
+## ToN_IoT destination-port sensitivity
+
+`app/analyze_ton_port_sensitivity.py` takes the captured HTTP feature rows,
+predicts them as recorded, then changes only `dst_port` between 80 and 8080
+and predicts again. It also counts the labels in the original ToN_IoT network
+CSV. Run it on the saved mixed capture with a new output directory:
+
+```sh
+mkdir data/external/lab-captures/zeek-benign-web-mix-v2/port-sensitivity-next
+python3 -m app.analyze_ton_port_sensitivity \
+  --features data/external/lab-captures/zeek-benign-web-mix-v2/ton_features.csv \
+  --source-dataset data/external/ton_iot/Train_Test_Network_dataset/train_test_network.csv \
+  --output-dir data/external/lab-captures/zeek-benign-web-mix-v2/port-sensitivity-next
+```
+
+Changing only the port flipped nine of 18 HTTP predictions. Six of the 15
+port-80 attack predictions became normal when set to 8080. All three captured
+port-8080 normal predictions became attack when set to 80. The three pairs on
+the dual-port `.150` container flipped in both directions. Other port-80
+flows remained flagged, so port alone does not explain every result.
+
+The full ToN_IoT network source file contains 738 normal and 36,291 attack
+records marked `http`. On port 80, it has 137 normal and 36,281 attack HTTP
+records. It has no records marked HTTP on port 8080. Those counts describe the
+source file, including rows later held out for testing. The source label skew
+and missing HTTP/8080 combination make a port-only fix unreliable.
+
+The next training experiment should use independent, labelled benign HTTP
+traffic from several device profiles and controlled attack examples. Keep the
+current lab captures outside that training set for validation. Train candidate
+models with and without `dst_port`, split by source device, and compare both
+the held-out source-dataset results and lab false positives before promoting
+either model. The swapped rows are hypothetical model inputs, not real packet
+captures or evidence of attack-detection performance.
