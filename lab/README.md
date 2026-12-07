@@ -50,3 +50,29 @@ Application scan 13 recorded all 23 containers in
 high, and two unlabeled observations. The first twenty profiles also occur
 in scan 12, so these repeated rows must not be counted as independent
 training examples.
+
+## Offline ToN_IoT feature check
+
+The ToN_IoT behaviour model takes 22 connection, DNS, HTTP, and TLS fields.
+`app/zeek_to_ton_features.py` joins Zeek JSON `conn.log`, `dns.log`,
+`http.log`, and `ssl.log` records by connection `uid`, then writes the exact
+model input columns plus source and destination IPs for traceability. Use it
+on lab-only captures with:
+
+```sh
+python3 -m app.zeek_to_ton_features \
+  --log-dir data/external/lab-captures/zeek-first \
+  --output data/external/lab-captures/zeek-first/ton_iot_features.csv
+```
+
+Protocol fields absent from a connection use the training script's numeric
+`0` and categorical `-` defaults. Multiple HTTP, DNS, or TLS records for one
+connection are rejected pending an explicit aggregation policy. Capture and
+derived rows stay under ignored `data/external/`.
+
+The first 37-packet lab capture yielded two connections. A smoke prediction
+with the saved ToN_IoT model classified the benign HTTP request as attack
+and the benign TLS request as normal. Two lab flows cannot estimate accuracy;
+the HTTP result is one observed false positive in this lab. Keep this model
+out of live alerts until the feature mapping and out-of-dataset behaviour
+are evaluated on a larger, labelled lab sample.
