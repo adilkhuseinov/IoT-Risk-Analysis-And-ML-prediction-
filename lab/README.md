@@ -76,3 +76,26 @@ and the benign TLS request as normal. Two lab flows cannot estimate accuracy;
 the HTTP result is one observed false positive in this lab. Keep this model
 out of live alerts until the feature mapping and out-of-dataset behaviour
 are evaluated on a larger, labelled lab sample.
+
+## Benign web capture check
+
+A controlled lab run made 15 HTTP requests to `172.28.0.10:80` and 15 HTTPS
+requests to `172.28.0.220:443`. The bridge capture contained 433 packets;
+Zeek produced 30 connection records and the adapter produced 30 feature rows.
+The HTTPS connections used TLS 1.3. Evaluate the saved behaviour model with:
+
+```sh
+mkdir -p data/external/lab-captures/zeek-benign-web/evaluation
+python3 -m app.evaluate_ton_lab \
+  --features data/external/lab-captures/zeek-benign-web/ton_features.csv \
+  --output-dir data/external/lab-captures/zeek-benign-web/evaluation \
+  --known-benign
+```
+
+The model flagged all 15 HTTP flows as attacks and all 15 TLS flows as normal:
+15 false positives among 30 known benign flows in this capture. This is a
+scenario-specific false-positive fraction of 0.50, not an estimate of general
+accuracy. The repeated requests share endpoints, services, and lab conditions.
+The model's attack score is uncalibrated. The evaluation writes per-flow
+predictions and a summary under ignored `data/external/`; the behaviour model
+remains separate from the exposure risk model and dashboard.
