@@ -26,7 +26,7 @@ Use `low` when:
 - No clearly insecure service is exposed.
 - Only expected or protected services are visible.
 - The number of open services is small.
-- Device identification has reasonable confidence.
+- When device identity has been measured, its confidence is reasonable.
 - No strong exposure indicator requires immediate review.
 
 Example:
@@ -34,7 +34,7 @@ Example:
 - HTTPS only
 - One or two expected services
 - No Telnet or FTP
-- Device identity confidence above 0.70
+- Device identity confidence above 0.70 when that measurement is available
 
 ## Medium risk
 
@@ -64,13 +64,42 @@ Use `high` when:
 Use `unknown` when:
 
 - The scan returned no usable service evidence.
-- Device identity confidence is very low.
+- Measured device identity confidence is too low to justify the proposed label.
 - Required fields are missing.
 - The observation is contradictory or incomplete.
 - The label cannot be justified from the available evidence.
 
 Unknown records should be retained for testing uncertainty and should not be
 silently converted into low risk.
+
+## Simulated lab scan review
+
+In the current Docker lab, `identity_confidence=0.0` is a placeholder for
+unavailable identity evidence, not a measured confidence score. Keep the raw
+value in the scan export for traceability, but do not use it to assign a risk
+label or treat it as a measured zero when training an exposure model. The
+service observations can still support a label when their identification is
+clear.
+
+For the current service-exposure review:
+
+- HTTPS alone is low. Reachable SSH without another concern is medium because
+  its necessity and access restrictions have not been verified.
+- HTTP alone, FTP alone, or HTTP alongside HTTPS is medium. A disabled FTP
+  login does not remove the observable open FTP service; record that
+  limitation in the label reason.
+- Telnet is high. FTP with HTTP is high because it exposes two distinct
+  unencrypted services. HTTP with reachable SSH is high because it combines
+  an unencrypted service with a reachable administration service.
+- Two ports offering the same service do not by themselves count as two
+  independent exposure indicators.
+- Leave observations without a reliable service identification unlabeled for
+  supervised training. Record the reason for exclusion.
+
+These labels express the review policy for simulated service exposure. They
+are proposed labels until a human reviewer checks and signs them off. Repeated
+scans of the same container do not provide independent training examples or
+an independent accuracy estimate.
 
 ## Labelling rules
 
