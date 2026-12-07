@@ -129,6 +129,18 @@ def main() -> None:
     labelled, excluded = load_review()
     x = labelled.loc[:, list(FEATURE_COLUMNS)].astype(int)
     y = labelled["risk_level"]
+    reviewer_counts = Counter(labelled["reviewer"])
+    pending_review_count = sum(
+        count for reviewer, count in reviewer_counts.items()
+        if "human review pending" in reviewer.lower()
+    )
+    human_reviewed_count = len(labelled) - pending_review_count
+    if pending_review_count == len(labelled):
+        review_status = "provisional_human_review_pending"
+    elif pending_review_count:
+        review_status = "provisional_partial_human_review"
+    else:
+        review_status = "human_review_complete"
 
     predictions = cross_val_predict(make_model(), x, y, cv=LeaveOneOut())
     rule_predictions = labelled["observed_services"].map(rule_prediction).to_numpy()
@@ -136,7 +148,7 @@ def main() -> None:
         y, predictions, labels=LABELS, output_dict=True, zero_division=0,
     )
     metrics = {
-        "status": "provisional_ai_assisted_labels_human_review_pending",
+        "status": review_status,
         "source_file": REVIEW_PATH.relative_to(PROJECT_ROOT).as_posix(),
         "source_sha256": hashlib.sha256(REVIEW_PATH.read_bytes()).hexdigest(),
         "scan_id": 13,
@@ -144,6 +156,9 @@ def main() -> None:
         "profile_count": len(labelled),
         "excluded_observation_ids": excluded["observation_id"].tolist(),
         "class_counts": dict(Counter(y)),
+        "reviewer_counts": dict(reviewer_counts),
+        "human_reviewed_profiles": human_reviewed_count,
+        "pending_human_review_profiles": pending_review_count,
         "feature_columns": list(FEATURE_COLUMNS),
         "validation": "leave_one_profile_out",
         "accuracy": float(accuracy_score(y, predictions)),
@@ -174,7 +189,9 @@ def main() -> None:
         "feature_columns": list(FEATURE_COLUMNS),
         "model_version": "scan-exposure-rf-v2-provisional",
         "training_scan_id": 13,
-        "review_status": "human review pending",
+        "review_status": review_status,
+        "human_reviewed_profiles": human_reviewed_count,
+        "pending_human_review_profiles": pending_review_count,
     }, MODEL_PATH)
 
     with PREDICTIONS_PATH.open("x", newline="", encoding="utf-8") as output:

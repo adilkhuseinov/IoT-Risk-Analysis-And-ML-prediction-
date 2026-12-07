@@ -1,7 +1,7 @@
 {
-  "status": "provisional_ai_assisted_labels_human_review_pending",
+  "status": "provisional_partial_human_review",
   "source_file": "data/exposure_review_scan_13_labeled.csv",
-  "source_sha256": "1f68e80b583e7ac90195f716e0a036e46df7f19ec2aabb992d42da6cc15103a9",
+  "source_sha256": "d4bbfb67d19af9c081f0b2fb2fb860a49574dc6f3942a5f766c7ed87cc4cb559",
   "scan_id": 13,
   "source_type": "simulated",
   "profile_count": 21,
@@ -14,6 +14,12 @@
     "high": 8,
     "low": 5
   },
+  "reviewer_counts": {
+    "Codex AI-assisted proposal; human review pending": 15,
+    "adil": 6
+  },
+  "human_reviewed_profiles": 6,
+  "pending_human_review_profiles": 15,
   "feature_columns": [
     "service_count",
     "has_telnet",

@@ -38,5 +38,7 @@ proposed labels because the labels use the same service indicators. This
 experiment does not establish real-world accuracy or vulnerability detection.
 In leave-one-profile-out validation, three of the eight high-labelled
 profiles were predicted as medium. The model should not drive risk alerts.
-Human review of the labels is pending. The saved dashboard model remains
+Adil reviewed the six cross-validation mismatches without changing their
+labels; 15 other labelled profiles still await human review. The saved
+dashboard model remains
 `data/risk_model.joblib`; the provisional model is not connected to it.
