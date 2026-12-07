@@ -41,17 +41,23 @@ def evaluate(features_path: Path, *, known_benign: bool) -> tuple[list[dict], di
 
     rows = []
     service_counts = defaultdict(Counter)
+    service_port_counts = defaultdict(Counter)
     for (_, flow), prediction, probability in zip(
         frame.iterrows(), predictions, probabilities, strict=True,
     ):
         service = flow["service"]
+        service_port = f"{service}/{int(flow['dst_port'])}"
         meaning = package["target_meaning"][str(int(prediction))]
         service_counts[service][meaning] += 1
+        service_port_counts[service_port][meaning] += 1
         rows.append({
             "uid": flow["uid"],
             "src_ip": flow["src_ip"],
             "dst_ip": flow["dst_ip"],
+            "dst_port": int(flow["dst_port"]),
             "service": service,
+            "http_method": flow["http_method"],
+            "http_status_code": int(flow["http_status_code"]),
             "model_prediction": meaning,
             "attack_score_uncalibrated": round(
                 float(probability[attack_index]), 6,
@@ -76,6 +82,14 @@ def evaluate(features_path: Path, *, known_benign: bool) -> tuple[list[dict], di
                 "normal_flags": counts["normal"],
             }
             for service, counts in sorted(service_counts.items())
+        },
+        "by_service_port": {
+            service_port: {
+                "flows": sum(counts.values()),
+                "attack_flags": counts["attack"],
+                "normal_flags": counts["normal"],
+            }
+            for service_port, counts in sorted(service_port_counts.items())
         },
         "interpretation": (
             "Correlated lab-flow smoke test. These counts do not estimate "
@@ -116,6 +130,11 @@ def main() -> None:
         )
     for service, counts in summary["by_service"].items():
         print(f"{service}: {counts['attack_flags']}/{counts['flows']} attack flags")
+    for service_port, counts in summary["by_service_port"].items():
+        print(
+            f"{service_port}: {counts['attack_flags']}/{counts['flows']} "
+            "attack flags"
+        )
     print(f"Summary: {output_json}")
 
 

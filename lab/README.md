@@ -99,3 +99,45 @@ accuracy. The repeated requests share endpoints, services, and lab conditions.
 The model's attack score is uncalibrated. The evaluation writes per-flow
 predictions and a summary under ignored `data/external/`; the behaviour model
 remains separate from the exposure risk model and dashboard.
+
+## Varied benign web capture
+
+`lab/capture_benign_web_mix.sh` sends `GET /`, `HEAD /`, and `GET /missing`
+to six HTTP and six HTTPS lab endpoints, including ports 8080 and 8443.
+The script requires root for tcpdump, records each response in `requests.csv`,
+and refuses to reuse a capture directory. For a new capture name:
+
+```sh
+CAPTURE=zeek-benign-web-mix-next
+sudo sh lab/capture_benign_web_mix.sh "$CAPTURE"
+mkdir "data/external/lab-captures/$CAPTURE/zeek"
+sudo docker run --rm \
+  -v "$PWD/data/external/lab-captures/$CAPTURE:/input:ro" \
+  -v "$PWD/data/external/lab-captures/$CAPTURE/zeek:/work" \
+  -w /work zeek/zeek:8.0.12-arm64 \
+  zeek -C -r /input/capture.pcap LogAscii::use_json=T
+python3 -m app.zeek_to_ton_features \
+  --log-dir "data/external/lab-captures/$CAPTURE/zeek" \
+  --output "data/external/lab-captures/$CAPTURE/ton_features.csv"
+mkdir "data/external/lab-captures/$CAPTURE/evaluation"
+python3 -m app.evaluate_ton_lab \
+  --features "data/external/lab-captures/$CAPTURE/ton_features.csv" \
+  --output-dir "data/external/lab-captures/$CAPTURE/evaluation" \
+  --known-benign
+```
+
+The Ubuntu bridge PCAP has invalid TCP checksums from local offloading, so
+Zeek needs `-C` for this lab capture. Without it, Zeek discarded application
+payloads and produced no HTTP or TLS logs. Use this setting only for these
+trusted local captures.
+
+The `zeek-benign-web-mix-v2` run captured 498 packets without drops and
+logged 36 successful requests: 18 HTTP and 18 HTTPS, with `200` and expected
+`404` responses. Zeek produced 36 connections, 18 HTTP records, and 18 TLS
+records. The saved ToN_IoT model flagged 15 of 36 known benign flows as
+attacks. All 15 HTTP flows on port 80 were flagged, while all three HTTP
+flows on port 8080 and all 18 TLS flows were classified as normal. The same
+container at `.150` served the HTTP requests on both ports. This pattern
+suggests port sensitivity in this lab sample; it does not establish general
+false-positive rates or attack detection. The model is still unsuitable for
+live alerts without broader, independent validation.
