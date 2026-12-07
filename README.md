@@ -21,3 +21,22 @@ The downloaded sources used by the project are CICIoT2023, N-BaIoT, ToN_IoT,
 UNSW-NB15, and the IoT CWE/CAPEC dataset, joined to NVD CVSS data. The traffic
 models and the scan-exposure model use different input features and should be
 evaluated as separate tasks.
+
+## Provisional scan-exposure experiment
+
+`python3 -m app.train_exposure_model` reads the proposed labels from scan 13,
+excludes its two unlabeled observations, and uses each of the 21 remaining
+Docker profiles once. It excludes the simulated `identity_confidence=0.0`
+placeholder. The new model and its leave-one-profile-out results are in
+`data/exposure_model_v2.joblib`, `data/exposure_model_v2_metrics.json`, and
+`data/exposure_model_v2_cv_predictions.csv`. The script refuses to overwrite
+an existing result; move those three files aside before rerunning it.
+
+The model reproduces the proposed lab exposure policy with 71.4% accuracy
+and 72.5% balanced accuracy. The existing rule engine agrees with all 21
+proposed labels because the labels use the same service indicators. This
+experiment does not establish real-world accuracy or vulnerability detection.
+In leave-one-profile-out validation, three of the eight high-labelled
+profiles were predicted as medium. The model should not drive risk alerts.
+Human review of the labels is pending. The saved dashboard model remains
+`data/risk_model.joblib`; the provisional model is not connected to it.
