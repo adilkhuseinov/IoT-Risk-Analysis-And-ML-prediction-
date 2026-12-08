@@ -22,11 +22,17 @@ UNSW-NB15, and the IoT CWE/CAPEC dataset, joined to NVD CVSS data. The traffic
 models and the scan-exposure model use different input features and should be
 evaluated as separate tasks.
 
-An [additional dataset audit](data/ADDITIONAL_DATASETS.md) records five
+An [additional dataset audit](data/ADDITIONAL_DATASETS.md) records six
 downloaded IoT-23 scenarios, the author's selected Edge-IIoTset ML file, and a
 Kaggle CICIoT2023 derivative. It also records the access status of HCRL's IoT
 Environment dataset and the Mendeley IoT Vulnerability dataset. These new
 sources have not been merged into a device-risk model.
+
+The [scan 13 proposal check](data/EXPOSURE_REVIEW_AUDIT.md) found no
+service-evidence contradictions in the 15 pending exposure labels; human
+review remains pending. The IoT-23 behavior experiment in the additional
+dataset audit detected publisher horizontal scans but missed every flow from
+the authorized lab multi-port scan. Its model is not connected to the dashboard.
 
 The [combined risk labelling guide](data/COMBINED_RISK_LABELING_GUIDE.md)
 defines the evidence and review requirements for a future device-level

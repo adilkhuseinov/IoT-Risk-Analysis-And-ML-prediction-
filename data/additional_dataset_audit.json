@@ -118,6 +118,22 @@
         "sha256": "f36db06e7d6ba7364e932a5b003f75835e004b320d70019e8a2f0ba8685d9262",
         "source_url": "https://mcfp.felk.cvut.cz/publicDatasets/IoT-23-Dataset/IndividualScenarios/CTU-Honeypot-Capture-5-1/bro/conn.log.labeled"
       },
+      "CTU-IoT-Malware-Capture-1-1": {
+        "detailed_labels": {
+          "-": 469275,
+          "C&C": 8,
+          "PartOfAHorizontalPortScan": 539465
+        },
+        "horizontal_port_scan_destination_ports": 4,
+        "horizontal_port_scan_destinations": 182536,
+        "labels": {
+          "benign": 469275,
+          "malicious": 539473
+        },
+        "rows": 1008748,
+        "sha256": "953e8c27a9b2fcfc2776aa136baf9249e6dde4cf752b9192ac7ca0e63b86e232",
+        "source_url": "https://mcfp.felk.cvut.cz/publicDatasets/IoT-23-Dataset/IndividualScenarios/CTU-IoT-Malware-Capture-1-1/bro/conn.log.labeled"
+      },
       "CTU-IoT-Malware-Capture-20-1": {
         "detailed_labels": {
           "-": 3193,

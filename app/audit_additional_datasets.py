@@ -35,13 +35,8 @@ def zeek_fields(line: str) -> list[str]:
     return re.split(r"\t| {3,}", line.removeprefix("#fields\t").rstrip("\n"))
 
 
-def audit_iot23_file(path: Path) -> dict:
+def iter_iot23_rows(path: Path):
     fields = None
-    labels = Counter()
-    details = Counter()
-    scan_destinations = set()
-    scan_ports = set()
-    rows = 0
     with path.open(encoding="utf-8") as source:
         for line_number, line in enumerate(source, 1):
             if line.startswith("#fields\t"):
@@ -54,15 +49,24 @@ def audit_iot23_file(path: Path) -> dict:
             values = re.split(r"\t| {3,}", line.rstrip("\n"))
             if len(values) != len(fields):
                 raise ValueError(f"{path}:{line_number}: expected {len(fields)} columns, got {len(values)}")
-            row = dict(zip(fields, values))
-            label = row["label"].lower()
-            detail = row.get("det_label", row.get("detailed-label", "-"))
-            labels[label] += 1
-            details[detail] += 1
-            if "PartOfAHorizontalPortScan" in detail:
-                scan_destinations.add(row["id.resp_h"])
-                scan_ports.add(row["id.resp_p"])
-            rows += 1
+            yield dict(zip(fields, values))
+
+
+def audit_iot23_file(path: Path) -> dict:
+    labels = Counter()
+    details = Counter()
+    scan_destinations = set()
+    scan_ports = set()
+    rows = 0
+    for row in iter_iot23_rows(path):
+        label = row["label"].lower()
+        detail = row.get("det_label", row.get("detailed-label", "-"))
+        labels[label] += 1
+        details[detail] += 1
+        if "PartOfAHorizontalPortScan" in detail:
+            scan_destinations.add(row["id.resp_h"])
+            scan_ports.add(row["id.resp_p"])
+        rows += 1
     return {
         "source_url": "https://mcfp.felk.cvut.cz/publicDatasets/IoT-23-Dataset/IndividualScenarios/"
         + path.parent.name + "/bro/conn.log.labeled",

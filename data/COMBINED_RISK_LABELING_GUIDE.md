@@ -113,7 +113,11 @@ that evaluation does not mix related flows across training and testing.
 No combined review records have been human-labelled yet. Scan 13 has proposed
 exposure labels for 21 unique lab profiles, with 15 still awaiting human
 review. The existing Zeek web captures contain controlled benign requests;
-they are useful for false-positive checks but do not test attack detection.
+they are useful for false-positive checks. An authorised lab Nmap capture now
+provides a controlled reconnaissance pattern, but it is expected lab activity,
+not evidence that an IoT device was attacked maliciously. The exploratory
+IoT-23 flow model classified all 21 connections in that lab scan as benign;
+see `data/iot23_behavior_metrics.json` before considering traffic-model output.
 The CVE review file has no verified link to a scanned lab profile. Before the
 first combined training run, retain Zeek connection times in the joined
 evidence, record a controlled attack scenario with its ground truth, and
