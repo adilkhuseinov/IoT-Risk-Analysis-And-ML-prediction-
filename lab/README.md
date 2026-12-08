@@ -286,3 +286,58 @@ failed when a container restarted with an existing password file.
 `lab/start-profile.sh` now updates an existing password file and creates one
 only on first start. The three running MQTT containers were patched and
 restarted, and the Docker image was rebuilt with the source fix.
+
+## Wider benign control and slow scan (2026-12-08)
+
+`lab/capture_broad_benign_validation.sh` sent three HTTPS GET requests to
+each of nine running lab profiles. The saved `requests.csv` records all 27
+responses. Tcpdump captured 459 packets with zero reported kernel drops;
+Zeek produced 27 successful TLS connections in one UTC minute. The source
+contacted nine targets on port 443, but its failed-connection fraction was
+zero, so the fixed scan-pattern indicator did not fire.
+
+`lab/capture_slow_recon_validation.sh` sent three authorised SYN probes to
+ports 21, 22, and 23 of the `.80` profile, with 35 seconds between probes.
+Tcpdump captured seven packets with zero reported kernel drops, and Zeek
+produced three connections across two UTC minutes. The fixed 60-second
+indicator marked neither window: one contained one port and the other two.
+This is a demonstrated blind spot for this slow scan pattern, not evidence
+that the activity was benign. Both scenarios occurred on one isolated Docker
+bridge and do not measure real-world detection rates.
+
+The [extended window report](../data/recon_window_validation_extended.json)
+records all seven captures and their feature-file hashes. It has zero marked
+windows in three benign captures, one marked window in each of three faster
+authorised scans, and zero of two marked windows in the slow scan. Raw PCAPs,
+request/probe manifests, and Zeek logs remain under the ignored
+`data/external/lab-captures/` directory.
+
+`app/prepare_lab_device_window_review.py` joined the broad benign capture to
+`lab/profiles.csv` and the saved scan 13 review export. It checked profile/IP
+mapping, request times and response codes, and 27 successful TLS flow UIDs.
+The output is [nine draft device rows](../data/lab_device_window_review_broad_20261208.csv)
+with [27 flow links](../data/lab_device_window_flows_broad_20261208.csv).
+Their separate scan exposure proposals are four low, four medium, and one
+high. Every combined risk label is empty: the scan predates the traffic by
+about 32 hours, each profile has only three captured requests, and no
+vulnerability applies to the simulated firmware-free profiles. The rows are
+for human review and must not enter combined-model training.
+
+To reproduce a new run on Ubuntu, use fresh capture names and output paths:
+
+```sh
+sudo sh lab/capture_broad_benign_validation.sh my-broad-benign
+sudo sh lab/process_window_capture.sh my-broad-benign
+sudo sh lab/capture_slow_recon_validation.sh my-slow-scan
+sudo sh lab/process_window_capture.sh my-slow-scan
+python3 -m app.prepare_lab_device_window_review \
+  --scan-csv data/exposure_review_scan_13_labeled.csv \
+  --profiles lab/profiles.csv \
+  --capture-dir data/external/lab-captures/my-broad-benign \
+  --review-output data/my_broad_review.csv \
+  --flows-output data/my_broad_flows.csv
+```
+
+The review exporter rejects existing output files. A later combined review
+needs a contemporaneous scan, documented traffic coverage, explicit asset
+context, and human label decisions before supervised training.
