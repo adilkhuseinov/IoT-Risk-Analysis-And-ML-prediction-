@@ -384,4 +384,6 @@ Human review must first decide the separate scan exposure labels. A combined
 low/medium/high label still needs the traffic coverage and asset context
 specified in `data/COMBINED_RISK_LABELING_GUIDE.md`. The
 [scan 14 review queue](../data/SCAN_14_REVIEW_QUEUE.md) lists the nine captured
-profiles, current services, and prior scan 13 labels for review context.
+profiles, current services, and prior scan 13 labels for review context. The
+[working exposure worksheet](../data/exposure_review_scan_14_working.csv)
+covers all 23 scan 14 profiles and leaves current decision fields empty.
