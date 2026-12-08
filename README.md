@@ -47,3 +47,29 @@ Adil reviewed the six cross-validation mismatches without changing their
 labels; 15 other labelled profiles still await human review. The saved
 dashboard model remains
 `data/risk_model.joblib`; the provisional model is not connected to it.
+
+## Exploratory CICIoT2023 reconnaissance experiment
+
+`python3 -m app.train_ciciot2023_recon_model` trains a separate three-class
+traffic model: `benign`, `recon`, and `other_attack`. The input is the existing
+`data/ciciot2023_sample.csv`; the original scenario and source file are kept
+as metadata, not model features. A seeded split holds out one complete benign
+capture file, two complete Recon scenarios, and seven other attack scenarios
+before sampling 6,000 training rows per class. The model and detailed metrics
+are in `data/ciciot2023_recon_model.joblib` and
+`data/ciciot2023_recon_metrics.json`. The script refuses to overwrite them.
+
+On 118,000 held-out rows, accuracy was 93%, but benign precision was 0.35
+and Recon precision was 0.39. The test set contained 112,000 `other_attack`
+rows, so accuracy mostly reflects that class. Recon recall was 0.77. Among
+unseen scenarios, the model correctly classified 1,301/2,000 OS scan rows,
+1,765/2,000 vulnerability-scan rows, 39/2,000 backdoor rows, and 0/2,000
+SQL-injection rows. This is evidence of weak transfer to some unseen attack
+types, not a suitable general detector. The source sample itself uses up to
+the first 2,000 rows of each CSV, which may introduce ordering bias.
+
+This experiment uses the CICIoT2023 feature schema. The current Zeek adapter
+does not produce those features, and the three traffic classes are not
+low/medium/high device-risk labels. Keep the model outside the dashboard and
+use independent lab captures to assess false alarms before considering a
+live behavior feature.

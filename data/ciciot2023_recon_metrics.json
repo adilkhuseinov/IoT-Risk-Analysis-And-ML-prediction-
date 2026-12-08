@@ -1,0 +1,200 @@
+{
+  "status": "exploratory_separate_behavior_model",
+  "source_file": "data/ciciot2023_sample.csv",
+  "source_sha256": "b995be6edd46838c5c86d8442e964eb3edf2f6f9169801dc674e331984c28db6",
+  "target": "benign / recon / other_attack",
+  "class_mapping": {
+    "benign": [
+      "Benign_Final"
+    ],
+    "recon": [
+      "Recon-HostDiscovery",
+      "Recon-OSScan",
+      "Recon-PingSweep",
+      "Recon-PortScan",
+      "VulnerabilityScan"
+    ],
+    "other_attack": "all remaining attack scenarios"
+  },
+  "split": "hold out benign source files and whole attack scenarios before balancing",
+  "seed": 42,
+  "held_out": {
+    "benign_files": [
+      "data/external/ciciot2023/CSV/Benign_Final/BenignTraffic1.pcap.csv"
+    ],
+    "recon_scenarios": [
+      "Recon-OSScan",
+      "VulnerabilityScan"
+    ],
+    "other_attack_scenarios": [
+      "Backdoor_Malware",
+      "DDoS-RSTFINFLOOD",
+      "DDoS-SYN_Flood",
+      "DDoS-TCP_Flood",
+      "DoS-HTTP_Flood",
+      "MITM-ArpSpoofing",
+      "SqlInjection"
+    ]
+  },
+  "source_class_counts": {
+    "other_attack": 599252,
+    "recon": 10000,
+    "benign": 8000
+  },
+  "available_training_counts": {
+    "other_attack": 487252,
+    "benign": 6000,
+    "recon": 6000
+  },
+  "sampled_training_counts": {
+    "other_attack": 6000,
+    "benign": 6000,
+    "recon": 6000
+  },
+  "test_counts": {
+    "other_attack": 112000,
+    "recon": 4000,
+    "benign": 2000
+  },
+  "feature_columns": [
+    "Header_Length",
+    "Protocol Type",
+    "Time_To_Live",
+    "Rate",
+    "fin_flag_number",
+    "syn_flag_number",
+    "rst_flag_number",
+    "psh_flag_number",
+    "ack_flag_number",
+    "ece_flag_number",
+    "cwr_flag_number",
+    "ack_count",
+    "syn_count",
+    "fin_count",
+    "rst_count",
+    "HTTP",
+    "HTTPS",
+    "DNS",
+    "Telnet",
+    "SMTP",
+    "SSH",
+    "IRC",
+    "TCP",
+    "UDP",
+    "DHCP",
+    "ARP",
+    "ICMP",
+    "IGMP",
+    "IPv",
+    "LLC",
+    "Tot sum",
+    "Min",
+    "Max",
+    "AVG",
+    "Std",
+    "Tot size",
+    "IAT",
+    "Number",
+    "Variance"
+  ],
+  "classification_report": {
+    "benign": {
+      "precision": 0.34603564843269824,
+      "recall": 0.8445,
+      "f1-score": 0.49091701787530884,
+      "support": 2000.0
+    },
+    "recon": {
+      "precision": 0.38854391078443795,
+      "recall": 0.7665,
+      "f1-score": 0.5156841308552687,
+      "support": 4000.0
+    },
+    "other_attack": {
+      "precision": 0.999933477781579,
+      "recall": 0.9394732142857143,
+      "f1-score": 0.9687609332130296,
+      "support": 112000.0
+    },
+    "accuracy": 0.932,
+    "macro avg": {
+      "precision": 0.5781710123329051,
+      "recall": 0.8501577380952381,
+      "f1-score": 0.6584540273145357,
+      "support": 118000.0
+    },
+    "weighted avg": {
+      "precision": 0.9681253936571187,
+      "recall": 0.932,
+      "f1-score": 0.9453033481273815,
+      "support": 118000.0
+    }
+  },
+  "confusion_matrix_labels": [
+    "benign",
+    "recon",
+    "other_attack"
+  ],
+  "confusion_matrix": [
+    [
+      1689,
+      310,
+      1
+    ],
+    [
+      928,
+      3066,
+      6
+    ],
+    [
+      2264,
+      4515,
+      105221
+    ]
+  ],
+  "held_out_scenario_results": {
+    "Backdoor_Malware": {
+      "rows": 2000,
+      "correct": 39
+    },
+    "Benign_Final": {
+      "rows": 2000,
+      "correct": 1689
+    },
+    "DDoS-RSTFINFLOOD": {
+      "rows": 32000,
+      "correct": 31994
+    },
+    "DDoS-SYN_Flood": {
+      "rows": 32000,
+      "correct": 31991
+    },
+    "DDoS-TCP_Flood": {
+      "rows": 36000,
+      "correct": 35998
+    },
+    "DoS-HTTP_Flood": {
+      "rows": 4000,
+      "correct": 3994
+    },
+    "MITM-ArpSpoofing": {
+      "rows": 4000,
+      "correct": 1205
+    },
+    "Recon-OSScan": {
+      "rows": 2000,
+      "correct": 1301
+    },
+    "SqlInjection": {
+      "rows": 2000,
+      "correct": 0
+    },
+    "VulnerabilityScan": {
+      "rows": 2000,
+      "correct": 1765
+    }
+  },
+  "scikit_learn_version": "1.9.1",
+  "dashboard_ready": false,
+  "interpretation": "Evaluation holds out complete source files or attack scenarios. These are flow-behaviour classes, not device risk levels. The feature schema is not produced by the live Zeek adapter."
+}
