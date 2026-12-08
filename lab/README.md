@@ -176,3 +176,62 @@ models with and without `dst_port`, split by source device, and compare both
 the held-out source-dataset results and lab false positives before promoting
 either model. The swapped rows are hypothetical model inputs, not real packet
 captures or evidence of attack-detection performance.
+
+## Authorised reconnaissance comparison
+
+The Zeek adapter now exports `start_time_utc` from each `conn.log` record
+alongside its UID and source/destination addresses. Regenerate older feature
+CSVs if a device/window evidence join needs timestamps; the ToN_IoT model's
+22 feature columns are unchanged.
+
+`lab/capture_authorized_recon.sh` records a small Nmap SYN scan of the isolated
+Docker profiles at `.90`, `.100`, and `.150`. It checks that the three named
+containers are running, saves the command's XML results and a time manifest,
+and captures only traffic to those three lab addresses. For a new capture:
+
+```sh
+sudo sh lab/capture_authorized_recon.sh zeek-authorized-nmap-next
+```
+
+For that fresh capture, convert the PCAP and compare it with the saved benign
+window after both feature CSVs have timestamps:
+
+```sh
+CAPTURE=zeek-authorized-nmap-next
+mkdir "data/external/lab-captures/$CAPTURE/zeek"
+sudo docker run --rm \
+  -v "$PWD/data/external/lab-captures/$CAPTURE:/input:ro" \
+  -v "$PWD/data/external/lab-captures/$CAPTURE/zeek:/work" \
+  -w /work zeek/zeek:8.0.12-arm64 \
+  zeek -C -r /input/capture.pcap LogAscii::use_json=T
+python3 -m app.zeek_to_ton_features \
+  --log-dir "data/external/lab-captures/$CAPTURE/zeek" \
+  --output "data/external/lab-captures/$CAPTURE/ton_features_with_times.csv"
+python3 -m app.compare_lab_recon \
+  --benign-features data/external/lab-captures/zeek-benign-web-mix-v2/ton_features_with_times.csv \
+  --scan-features "data/external/lab-captures/$CAPTURE/ton_features_with_times.csv" \
+  --targets 172.28.0.90 172.28.0.100 172.28.0.150 \
+  --output "data/external/lab-captures/$CAPTURE/comparison.json"
+```
+
+The `zeek-authorized-nmap-20261208-v2` run scanned seven ports on each of the
+three targets. Nmap found all three hosts up; tcpdump saved 48 packets with
+zero drops. Zeek with `-C` produced 21 connection records. The earlier
+`zeek-authorized-nmap-20261208` capture is excluded because only `.90` was
+running in that attempt.
+
+`app/compare_lab_recon.py` compares the timestamped feature CSV from this
+scan with the existing `zeek-benign-web-mix-v2` capture, restricted to the
+same three targets. In the benign window, each target received traffic on one
+or two destination ports. In the Nmap window, each target received traffic on
+seven ports. An illustrative threshold of three distinct ports marked 0/3
+benign target-windows and 3/3 Nmap target-windows as scan-like. The report is
+stored locally at `data/external/lab-captures/recon_comparison_20261208.json`.
+This six-window smoke comparison cannot estimate general accuracy, and the
+Nmap activity was authorised. Packet patterns can show scanning behaviour;
+the capture manifest supplies the intent and authorisation context.
+
+The CICIoT2023 reconnaissance model uses a different 39-feature schema and
+was not applied to these Zeek rows. A compatible feature extractor or a
+separately trained Zeek model is required before model evaluation on live lab
+captures.

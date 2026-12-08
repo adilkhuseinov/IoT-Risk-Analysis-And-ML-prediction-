@@ -9,6 +9,7 @@ defaults as the ToN_IoT training script.
 import argparse
 import csv
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 from app.train_ton_iot_model import FEATURES
@@ -114,6 +115,11 @@ def convert(log_dir: Path) -> list[dict]:
     rows = []
     for connection in connections:
         uid = connection["uid"]
+        start_timestamp = connection.get("ts")
+        if isinstance(start_timestamp, bool) or not isinstance(
+            start_timestamp, (int, float)
+        ):
+            raise ValueError(f"conn.log uid {uid} lacks a numeric ts")
         for key in ("id.orig_h", "id.orig_p", "id.resp_h", "id.resp_p"):
             if key not in connection:
                 raise ValueError(f"conn.log uid {uid} lacks {key}")
@@ -123,6 +129,9 @@ def convert(log_dir: Path) -> list[dict]:
 
         row = {
             "uid": uid,
+            "start_time_utc": datetime.fromtimestamp(
+                start_timestamp, timezone.utc,
+            ).isoformat(),
             "src_ip": connection["id.orig_h"],
             "dst_ip": connection["id.resp_h"],
         }
@@ -132,7 +141,9 @@ def convert(log_dir: Path) -> list[dict]:
         add_fields(row, connection, CONN_CATEGORICAL, category)
         add_fields(row, ssl, SSL_CATEGORICAL, category)
         add_fields(row, http, HTTP_CATEGORICAL, category)
-        if set(FEATURES) != set(row) - {"uid", "src_ip", "dst_ip"}:
+        if set(FEATURES) != set(row) - {
+            "uid", "start_time_utc", "src_ip", "dst_ip",
+        }:
             raise ValueError("Converted fields do not match the ToN_IoT model schema")
         rows.append(row)
     return rows
@@ -147,7 +158,7 @@ def main() -> None:
     with args.output.open("x", newline="", encoding="utf-8") as output:
         writer = csv.DictWriter(
             output,
-            fieldnames=["uid", "src_ip", "dst_ip", *FEATURES],
+            fieldnames=["uid", "start_time_utc", "src_ip", "dst_ip", *FEATURES],
             lineterminator="\n",
         )
         writer.writeheader()

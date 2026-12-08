@@ -32,8 +32,9 @@ drop count, and successful log conversion. Otherwise use `partial` or
 
 The current scan export in `app/export_exposure_review.py` supplies exposure
 observations. The Zeek adapter in `app/zeek_to_ton_features.py` supplies flow
-UIDs and IPs but does not yet export connection timestamps. Retain the source
-`conn.log` timestamp and capture window before joining traffic to a scan.
+UIDs, IPs, and UTC connection start times. Retain the capture window and
+regenerate earlier feature CSVs that lack `start_time_utc` before joining
+traffic to a scan.
 `data/iot_cvss_review_all.csv` supplies CVE/CVSS research rows; it does not
 establish that a Docker profile or scanned device has an affected product and
 version. The Docker service profiles do not emulate vulnerable IoT firmware.

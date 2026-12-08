@@ -16,7 +16,8 @@ def write_log(path, records):
 def test_zeek_events_join_by_uid_and_match_model_features(tmp_path):
     write_log(tmp_path / "conn.log", [
         {
-            "uid": "http-uid", "id.orig_h": "172.28.0.1",
+            "uid": "http-uid", "ts": 1730000000.0,
+            "id.orig_h": "172.28.0.1",
             "id.orig_p": 54000, "id.resp_h": "172.28.0.10",
             "id.resp_p": 80, "proto": "tcp", "service": "http",
             "conn_state": "SF", "duration": 0.5, "orig_bytes": 75,
@@ -24,13 +25,15 @@ def test_zeek_events_join_by_uid_and_match_model_features(tmp_path):
             "orig_ip_bytes": 200, "resp_pkts": 4, "resp_ip_bytes": 300,
         },
         {
-            "uid": "tls-uid", "id.orig_h": "172.28.0.1",
+            "uid": "tls-uid", "ts": 1730000001.0,
+            "id.orig_h": "172.28.0.1",
             "id.orig_p": 54001, "id.resp_h": "172.28.0.220",
             "id.resp_p": 443, "proto": "tcp", "service": "ssl",
             "conn_state": "SF", "duration": 1.25,
         },
         {
-            "uid": "dns-uid", "id.orig_h": "172.28.0.1",
+            "uid": "dns-uid", "ts": 1730000002.0,
+            "id.orig_h": "172.28.0.1",
             "id.orig_p": 54002, "id.resp_h": "172.28.0.53",
             "id.resp_p": 53, "proto": "udp", "service": "dns",
             "conn_state": "SF", "duration": 0.1,
@@ -55,7 +58,8 @@ def test_zeek_events_join_by_uid_and_match_model_features(tmp_path):
     assert {row["uid"] for row in rows} == {
         "http-uid", "tls-uid", "dns-uid",
     }
-    assert set(http) - {"uid", "src_ip", "dst_ip"} == set(FEATURES)
+    assert set(http) - {"uid", "start_time_utc", "src_ip", "dst_ip"} == set(FEATURES)
+    assert http["start_time_utc"] == "2024-10-27T03:33:20+00:00"
     assert http["src_bytes"] == 75
     assert http["src_ip_bytes"] == 200
     assert http["http_response_body_len"] == 896
