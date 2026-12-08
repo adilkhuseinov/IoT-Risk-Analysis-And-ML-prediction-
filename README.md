@@ -30,7 +30,10 @@ sources have not been merged into a device-risk model.
 
 The [scan 13 proposal check](data/EXPOSURE_REVIEW_AUDIT.md) found no
 service-evidence contradictions in the 15 pending exposure labels; human
-review remains pending. The IoT-23 behavior experiment in the additional
+review remains pending in that historical scan 13 file. A separate
+[scan 14 review](data/EXPOSURE_SCAN14_REVIEW_AND_MODEL.md) now contains 21
+human-reviewed exposure labels, with two observations excluded. The IoT-23
+behavior experiment in the additional
 dataset audit detected publisher horizontal scans but missed every flow from
 the authorized lab multi-port scan. Its model is not connected to the dashboard.
 
@@ -64,6 +67,24 @@ Adil reviewed the six cross-validation mismatches without changing their
 labels; 15 other labelled profiles still await human review. The saved
 dashboard model remains
 `data/risk_model.joblib`; the provisional model is not connected to it.
+
+The later scan 14 worksheet has 21 labels signed by Adil and the same two
+exclusions. `app.train_exposure_model` now accepts a reviewed input sheet and
+checks it against the immutable raw scan export when requested. The resulting
+`data/exposure_model_v3.joblib` remains a separate experiment. Its
+leave-one-profile-out accuracy is still 71.4%, with three of eight high
+profiles predicted medium. The labels and feature patterns match scan 13, so
+this is improved review provenance, not a new independent evaluation or a
+better classifier. See the
+[scan 14 model audit](data/EXPOSURE_SCAN14_REVIEW_AND_MODEL.md) for the command,
+metrics, and limits. The combined risk model still has no reviewed training
+labels.
+
+The nine scan 14 device/window drafts now carry the separately reviewed
+exposure labels in
+`data/lab_device_window_review_scan_14_with_exposure.csv`. Their combined
+low/medium/high fields remain blank, so they are still excluded from combined
+model training.
 
 ## Exploratory CICIoT2023 reconnaissance experiment
 

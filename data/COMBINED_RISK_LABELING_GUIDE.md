@@ -138,11 +138,14 @@ Scan 14 and a second controlled benign capture now provide a contemporaneous
 example: the scan completed about seven seconds before the 27-request capture.
 Nine new draft review rows link both sources. All 23 scan 14 service strings
 match the prior scan 13 observations, and the exporter verifies the nine
-captured profiles' expected ports. The current scan has no reviewed exposure
-labels; none were copied from scan 13. All nine combined risk labels remain
-blank because three benign requests per profile are only partial coverage and
-asset impact is unknown. The rows are evidence for review, not supervised
-training examples. See `data/lab_device_window_review_scan_14.csv` and
+captured profiles' expected ports. The raw scan export remains unlabeled;
+the separate scan 14 worksheet now has 21 human-reviewed exposure labels and
+two exclusions. None was automatically copied from scan 13. All nine
+combined risk labels remain blank because three benign requests per profile
+are only partial coverage and asset impact is unknown. A separate joined draft
+at `data/lab_device_window_review_scan_14_with_exposure.csv` attaches the nine
+reviewed exposure labels without assigning combined labels. These rows are
+evidence for review, not supervised combined training examples. See
 `lab/README.md` for the exact records and commands.
 
 ## Training admission and evaluation

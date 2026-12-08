@@ -1,0 +1,117 @@
+{
+  "status": "human_review_complete",
+  "source_file": "data/exposure_review_scan_14_working.csv",
+  "source_sha256": "5ff922736bf16c1ea94f801a066f89e9680d4ea6623ed9a0d425494923d9a63f",
+  "raw_scan_file": "data/exposure_review_scan_14.csv",
+  "raw_scan_sha256": "3103db8ec107397cbf98dd4f768da647d5511ff540b96f3600da18e5ac5524f9",
+  "scan_id": 14,
+  "source_type": "simulated",
+  "profile_count": 21,
+  "excluded_observation_ids": [
+    "scan-14-device-86",
+    "scan-14-device-87"
+  ],
+  "class_counts": {
+    "medium": 8,
+    "high": 8,
+    "low": 5
+  },
+  "reviewer_counts": {
+    "adil": 21
+  },
+  "human_reviewed_profiles": 21,
+  "pending_human_review_profiles": 0,
+  "feature_columns": [
+    "service_count",
+    "has_telnet",
+    "has_ftp",
+    "has_http",
+    "has_https",
+    "has_mqtts",
+    "has_remote_admin"
+  ],
+  "validation": "leave_one_profile_out",
+  "accuracy": 0.7142857142857143,
+  "balanced_accuracy": 0.725,
+  "classification_report": {
+    "low": {
+      "precision": 0.8,
+      "recall": 0.8,
+      "f1-score": 0.8,
+      "support": 5.0
+    },
+    "medium": {
+      "precision": 0.6,
+      "recall": 0.75,
+      "f1-score": 0.6666666666666666,
+      "support": 8.0
+    },
+    "high": {
+      "precision": 0.8333333333333334,
+      "recall": 0.625,
+      "f1-score": 0.7142857142857143,
+      "support": 8.0
+    },
+    "accuracy": 0.7142857142857143,
+    "macro avg": {
+      "precision": 0.7444444444444445,
+      "recall": 0.725,
+      "f1-score": 0.7269841269841271,
+      "support": 21.0
+    },
+    "weighted avg": {
+      "precision": 0.7365079365079366,
+      "recall": 0.7142857142857143,
+      "f1-score": 0.7165532879818594,
+      "support": 21.0
+    }
+  },
+  "confusion_matrix_labels": [
+    "low",
+    "medium",
+    "high"
+  ],
+  "confusion_matrix": [
+    [
+      4,
+      1,
+      0
+    ],
+    [
+      1,
+      6,
+      1
+    ],
+    [
+      0,
+      3,
+      5
+    ]
+  ],
+  "rule_policy_agreement": 1.0,
+  "rule_confusion_matrix": [
+    [
+      5,
+      0,
+      0
+    ],
+    [
+      0,
+      8,
+      0
+    ],
+    [
+      0,
+      0,
+      8
+    ]
+  ],
+  "scikit_learn_version": "1.9.1",
+  "dashboard_ready": false,
+  "unsupported_training_cases": [
+    "plaintext MQTT",
+    "unrecognized services",
+    "non-lab devices"
+  ],
+  "interpretation": "Internal policy-reproduction check on one simulated Docker lab. The reviewed labels use the same observed service indicators as the model features. Repeated scans of these profiles are not independent examples. This is not a real-world accuracy estimate."
+}

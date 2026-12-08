@@ -386,4 +386,11 @@ specified in `data/COMBINED_RISK_LABELING_GUIDE.md`. The
 [scan 14 review queue](../data/SCAN_14_REVIEW_QUEUE.md) lists the nine captured
 profiles, current services, and prior scan 13 labels for review context. The
 [working exposure worksheet](../data/exposure_review_scan_14_working.csv)
-covers all 23 scan 14 profiles and leaves current decision fields empty.
+covers all 23 scan 14 profiles. Adil reviewed 21 exposure labels on
+2026-12-09 and left two observations excluded with reasons. The
+[scan 14 exposure model audit](../data/EXPOSURE_SCAN14_REVIEW_AND_MODEL.md)
+records the separate experimental model; the combined device/window rows
+remain unlabeled for combined risk. A
+[joined draft](../data/lab_device_window_review_scan_14_with_exposure.csv)
+now records the separately reviewed exposure labels with source and reviewer
+details while leaving all combined risk fields empty.

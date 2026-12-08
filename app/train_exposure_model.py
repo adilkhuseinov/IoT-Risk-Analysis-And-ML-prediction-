@@ -1,14 +1,17 @@
-"""Train a provisional scan-exposure model from one reviewed lab scan.
+"""Train a provisional scan-exposure model from one lab scan.
 
 This experiment measures agreement with the labelling policy. It does not
-estimate real-world IoT vulnerability detection accuracy.
+estimate real-world IoT vulnerability detection accuracy. Use
+--require-human-reviewed with --raw-scan-csv for a reviewed input sheet.
 """
 
+import argparse
 import csv
 import hashlib
 import json
 import sys
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
 import joblib
@@ -48,14 +51,36 @@ FEATURE_COLUMNS = (
 )
 
 
-def load_review() -> tuple[pd.DataFrame, pd.DataFrame]:
-    frame = pd.read_csv(REVIEW_PATH, keep_default_na=False)
-    if len(frame) != 23 or set(frame["scan_id"]) != {13}:
-        raise ValueError("Expected exactly 23 observations from scan 13")
+def load_review(
+    review_path: Path = REVIEW_PATH,
+    *,
+    expected_scan_id: int = 13,
+    raw_scan_path: Path | None = None,
+    require_human_reviewed: bool = False,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    frame = pd.read_csv(review_path, keep_default_na=False)
+    if len(frame) != 23 or set(frame["scan_id"]) != {expected_scan_id}:
+        raise ValueError(f"Expected exactly 23 observations from scan {expected_scan_id}")
     if set(frame["source_type"]) != {"simulated"}:
         raise ValueError("This experiment accepts simulated lab data only")
     if frame["observation_id"].duplicated().any():
         raise ValueError("Duplicate observation IDs are not allowed")
+    if require_human_reviewed and raw_scan_path is None:
+        raise ValueError("A raw scan export is required for reviewed training")
+    if raw_scan_path is not None:
+        raw = pd.read_csv(raw_scan_path, keep_default_na=False)
+        if len(raw) != len(frame) or raw["observation_id"].duplicated().any():
+            raise ValueError("Raw scan observation count or IDs differ")
+        evidence_columns = [
+            column for column in raw.columns
+            if column not in {"risk_level", "label_reason", "label_date", "reviewer"}
+        ]
+        if set(evidence_columns) - set(frame.columns):
+            raise ValueError("Reviewed sheet is missing raw evidence columns")
+        raw_evidence = raw.sort_values("observation_id")[evidence_columns].reset_index(drop=True)
+        reviewed_evidence = frame.sort_values("observation_id")[evidence_columns].reset_index(drop=True)
+        if not raw_evidence.equals(reviewed_evidence):
+            raise ValueError("Reviewed sheet changed raw scan evidence")
 
     unknown_labels = set(frame["risk_level"]) - {"", *LABELS}
     if unknown_labels:
@@ -69,6 +94,17 @@ def load_review() -> tuple[pd.DataFrame, pd.DataFrame]:
         raise ValueError("Each training label needs an evidence reason")
     if not labelled["reviewer"].astype(str).str.strip().all():
         raise ValueError("Each training label needs reviewer provenance")
+    if require_human_reviewed:
+        for row in labelled.itertuples():
+            reviewer = str(row.reviewer).strip()
+            if any(marker in reviewer.lower() for marker in (
+                "human review pending", "codex", "ai-assisted",
+            )):
+                raise ValueError(f"Human review is pending for {row.observation_id}")
+            try:
+                date.fromisoformat(str(row.label_date))
+            except ValueError as error:
+                raise ValueError(f"Invalid label date for {row.observation_id}") from error
 
     with PROFILES_PATH.open(newline="", encoding="utf-8") as source:
         profile_by_ip = {
@@ -95,6 +131,9 @@ def load_review() -> tuple[pd.DataFrame, pd.DataFrame]:
     for column in FEATURE_COLUMNS[1:]:
         if not set(features[column]).issubset({0, 1}):
             raise ValueError(f"{column} must be binary")
+    patterns = labelled.assign(_pattern=list(map(tuple, features.to_numpy())))
+    if (patterns.groupby("_pattern")["risk_level"].nunique() > 1).any():
+        raise ValueError("Identical feature patterns have conflicting labels")
     for label in LABELS:
         if (labelled["risk_level"] == label).sum() < 2:
             raise ValueError(f"Not enough independent profiles for {label}")
@@ -122,11 +161,26 @@ def rule_prediction(observed_services: str) -> str:
 
 
 def main() -> None:
-    for output in (MODEL_PATH, METRICS_PATH, PREDICTIONS_PATH):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--review-csv", type=Path, default=REVIEW_PATH)
+    parser.add_argument("--expected-scan-id", type=int, default=13)
+    parser.add_argument("--raw-scan-csv", type=Path)
+    parser.add_argument("--require-human-reviewed", action="store_true")
+    parser.add_argument("--model-output", type=Path, default=MODEL_PATH)
+    parser.add_argument("--metrics-output", type=Path, default=METRICS_PATH)
+    parser.add_argument("--predictions-output", type=Path, default=PREDICTIONS_PATH)
+    parser.add_argument("--model-version", default="scan-exposure-rf-v2-provisional")
+    args = parser.parse_args()
+    for output in (args.model_output, args.metrics_output, args.predictions_output):
         if output.exists():
             raise FileExistsError(f"Refusing to replace existing result: {output}")
 
-    labelled, excluded = load_review()
+    labelled, excluded = load_review(
+        args.review_csv,
+        expected_scan_id=args.expected_scan_id,
+        raw_scan_path=args.raw_scan_csv,
+        require_human_reviewed=args.require_human_reviewed,
+    )
     x = labelled.loc[:, list(FEATURE_COLUMNS)].astype(int)
     y = labelled["risk_level"]
     reviewer_counts = Counter(labelled["reviewer"])
@@ -149,9 +203,17 @@ def main() -> None:
     )
     metrics = {
         "status": review_status,
-        "source_file": REVIEW_PATH.relative_to(PROJECT_ROOT).as_posix(),
-        "source_sha256": hashlib.sha256(REVIEW_PATH.read_bytes()).hexdigest(),
-        "scan_id": 13,
+        "source_file": args.review_csv.resolve().relative_to(PROJECT_ROOT).as_posix(),
+        "source_sha256": hashlib.sha256(args.review_csv.read_bytes()).hexdigest(),
+        "raw_scan_file": (
+            args.raw_scan_csv.resolve().relative_to(PROJECT_ROOT).as_posix()
+            if args.raw_scan_csv else None
+        ),
+        "raw_scan_sha256": (
+            hashlib.sha256(args.raw_scan_csv.read_bytes()).hexdigest()
+            if args.raw_scan_csv else None
+        ),
+        "scan_id": args.expected_scan_id,
         "source_type": "simulated",
         "profile_count": len(labelled),
         "excluded_observation_ids": excluded["observation_id"].tolist(),
@@ -177,8 +239,9 @@ def main() -> None:
         ],
         "interpretation": (
             "Internal policy-reproduction check on one simulated Docker lab. "
-            "Labels were proposed from the same observed service indicators. "
-            "This is not an independent or real-world accuracy estimate."
+            "The reviewed labels use the same observed service indicators as "
+            "the model features. Repeated scans of these profiles are not "
+            "independent examples. This is not a real-world accuracy estimate."
         ),
     }
 
@@ -187,14 +250,14 @@ def main() -> None:
     joblib.dump({
         "model": final_model,
         "feature_columns": list(FEATURE_COLUMNS),
-        "model_version": "scan-exposure-rf-v2-provisional",
-        "training_scan_id": 13,
+        "model_version": args.model_version,
+        "training_scan_id": args.expected_scan_id,
         "review_status": review_status,
         "human_reviewed_profiles": human_reviewed_count,
         "pending_human_review_profiles": pending_review_count,
-    }, MODEL_PATH)
+    }, args.model_output)
 
-    with PREDICTIONS_PATH.open("x", newline="", encoding="utf-8") as output:
+    with args.predictions_output.open("x", newline="", encoding="utf-8") as output:
         writer = csv.DictWriter(output, fieldnames=(
             "observation_id", "profile_id", "ip_address", "risk_level",
             "cv_prediction", "rule_prediction",
@@ -212,15 +275,15 @@ def main() -> None:
                 "rule_prediction": rule_result,
             })
 
-    METRICS_PATH.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
+    args.metrics_output.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
     print(f"Trained on {len(labelled)} unique lab profiles; {len(excluded)} excluded.")
     print(f"Leave-one-profile-out accuracy: {metrics['accuracy']:.3f}")
     print(f"Balanced accuracy: {metrics['balanced_accuracy']:.3f}")
     print("Confusion matrix (low, medium, high):")
     print(metrics["confusion_matrix"])
-    print(f"Model: {MODEL_PATH}")
-    print(f"Metrics: {METRICS_PATH}")
-    print(f"Fold predictions: {PREDICTIONS_PATH}")
+    print(f"Model: {args.model_output}")
+    print(f"Metrics: {args.metrics_output}")
+    print(f"Fold predictions: {args.predictions_output}")
 
 
 if __name__ == "__main__":
