@@ -34,6 +34,11 @@ review remains pending. The IoT-23 behavior experiment in the additional
 dataset audit detected publisher horizontal scans but missed every flow from
 the authorized lab multi-port scan. Its model is not connected to the dashboard.
 
+A [time-window lab check](lab/README.md#time-window-reconnaissance-check) now
+records port and target diversity from Zeek connections. The saved report
+shows ordinary web traffic and two controlled scan patterns in separate
+captures. This is a small lab observation, not a device-risk model.
+
 The [combined risk labelling guide](data/COMBINED_RISK_LABELING_GUIDE.md)
 defines the evidence and review requirements for a future device-level
 low/medium/high target. It is a draft policy; no combined model has been

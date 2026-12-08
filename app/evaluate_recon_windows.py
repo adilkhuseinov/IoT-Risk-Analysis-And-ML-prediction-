@@ -67,8 +67,9 @@ def main() -> None:
         "captures": captures,
         "interpretation": (
             "These windows are from one isolated Docker network. The thresholds "
-            "are hand-set from the earlier lab comparison, not learned or "
-            "validated on independent real devices. A scan-like pattern does "
+            "were fixed before the fresh captures using the earlier benign "
+            "and multi-port comparison and the planned lab target count. They "
+            "were not learned or validated on independent real devices. A scan-like pattern does "
             "not establish malicious intent or a device risk level."
         ),
     }

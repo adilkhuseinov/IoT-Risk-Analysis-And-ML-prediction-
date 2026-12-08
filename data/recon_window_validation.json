@@ -1,0 +1,155 @@
+{
+  "task": "lab recon pattern smoke validation",
+  "thresholds_set_before_validation": {
+    "window_seconds": 60,
+    "minimum_failed_fraction": 0.5,
+    "minimum_ports_per_target": 3,
+    "minimum_targets_per_port": 8
+  },
+  "captures": [
+    {
+      "capture_id": "benign-mix-v2",
+      "phase": "baseline",
+      "scenario_ground_truth": "benign",
+      "source_file": "data/external/lab-captures/zeek-benign-web-mix-v2/ton_features_with_times.csv",
+      "source_sha256": "4e6f3a5adef55302585952e4f3a1aef0db39c1a6fc03f166aff4be1e6d1c61cd",
+      "window_count": 1,
+      "scan_like_windows": 0,
+      "windows": [
+        {
+          "source_ip": "172.28.0.1",
+          "window_start_utc": "2026-12-07T10:38:00+00:00",
+          "window_seconds": 60,
+          "first_flow_utc": "2026-12-07T10:38:01.140036+00:00",
+          "last_flow_utc": "2026-12-07T10:38:01.319867+00:00",
+          "flow_count": 36,
+          "distinct_targets": 9,
+          "distinct_ports": 4,
+          "max_ports_per_target": 2,
+          "max_targets_per_port": 5,
+          "failed_fraction": 0.0,
+          "connection_states": {
+            "SF": 36
+          },
+          "scan_like_pattern": "none"
+        }
+      ]
+    },
+    {
+      "capture_id": "nmap-v2",
+      "phase": "baseline",
+      "scenario_ground_truth": "authorized_recon",
+      "source_file": "data/external/lab-captures/zeek-authorized-nmap-20261208-v2/ton_features_with_times.csv",
+      "source_sha256": "d218c4784a845dbde13fac6017545ab0bae9311895f45b997c925cf3b395119c",
+      "window_count": 1,
+      "scan_like_windows": 1,
+      "windows": [
+        {
+          "source_ip": "172.28.0.1",
+          "window_start_utc": "2026-12-08T09:43:00+00:00",
+          "window_seconds": 60,
+          "first_flow_utc": "2026-12-08T09:43:40.837454+00:00",
+          "last_flow_utc": "2026-12-08T09:43:40.837711+00:00",
+          "flow_count": 21,
+          "distinct_targets": 3,
+          "distinct_ports": 7,
+          "max_ports_per_target": 7,
+          "max_targets_per_port": 3,
+          "failed_fraction": 0.7142857142857143,
+          "connection_states": {
+            "REJ": 15,
+            "RSTO": 6
+          },
+          "scan_like_pattern": "multi_port_target"
+        }
+      ]
+    },
+    {
+      "capture_id": "benign-fresh",
+      "phase": "validation",
+      "scenario_ground_truth": "benign",
+      "source_file": "data/external/lab-captures/window-benign-validation-20261208/ton_features_with_times.csv",
+      "source_sha256": "9fe18b6efdbbd00d419c4579dc0e1167274336312e1266ba6cd6d61e90e6493e",
+      "window_count": 1,
+      "scan_like_windows": 0,
+      "windows": [
+        {
+          "source_ip": "172.28.0.1",
+          "window_start_utc": "2026-12-08T12:11:00+00:00",
+          "window_seconds": 60,
+          "first_flow_utc": "2026-12-08T12:11:17.915942+00:00",
+          "last_flow_utc": "2026-12-08T12:11:18.060137+00:00",
+          "flow_count": 21,
+          "distinct_targets": 4,
+          "distinct_ports": 3,
+          "max_ports_per_target": 2,
+          "max_targets_per_port": 4,
+          "failed_fraction": 0.0,
+          "connection_states": {
+            "SF": 21
+          },
+          "scan_like_pattern": "none"
+        }
+      ]
+    },
+    {
+      "capture_id": "vertical-fresh",
+      "phase": "validation",
+      "scenario_ground_truth": "authorized_recon",
+      "source_file": "data/external/lab-captures/window-vertical-validation-20261208/ton_features_with_times.csv",
+      "source_sha256": "29f6e5131621e7944ed8f52faac77203ccec158b46643a8d414c06966351c2bc",
+      "window_count": 1,
+      "scan_like_windows": 1,
+      "windows": [
+        {
+          "source_ip": "172.28.0.1",
+          "window_start_utc": "2026-12-08T12:11:00+00:00",
+          "window_seconds": 60,
+          "first_flow_utc": "2026-12-08T12:11:26.302556+00:00",
+          "last_flow_utc": "2026-12-08T12:11:26.302835+00:00",
+          "flow_count": 21,
+          "distinct_targets": 3,
+          "distinct_ports": 7,
+          "max_ports_per_target": 7,
+          "max_targets_per_port": 3,
+          "failed_fraction": 0.7619047619047619,
+          "connection_states": {
+            "REJ": 16,
+            "RSTO": 5
+          },
+          "scan_like_pattern": "multi_port_target"
+        }
+      ]
+    },
+    {
+      "capture_id": "horizontal-fresh",
+      "phase": "validation",
+      "scenario_ground_truth": "authorized_recon",
+      "source_file": "data/external/lab-captures/window-horizontal-validation-20261208/ton_features_with_times.csv",
+      "source_sha256": "84e1ef2a422d299a0ddae2129e644a4e45f310008824439e18f55302e3943276",
+      "window_count": 1,
+      "scan_like_windows": 1,
+      "windows": [
+        {
+          "source_ip": "172.28.0.1",
+          "window_start_utc": "2026-12-08T12:11:00+00:00",
+          "window_seconds": 60,
+          "first_flow_utc": "2026-12-08T12:11:35.515637+00:00",
+          "last_flow_utc": "2026-12-08T12:11:35.516099+00:00",
+          "flow_count": 13,
+          "distinct_targets": 13,
+          "distinct_ports": 1,
+          "max_ports_per_target": 1,
+          "max_targets_per_port": 13,
+          "failed_fraction": 0.5384615384615384,
+          "connection_states": {
+            "REJ": 7,
+            "RSTO": 6
+          },
+          "scan_like_pattern": "multi_target_port"
+        }
+      ]
+    }
+  ],
+  "interpretation": "These windows are from one isolated Docker network. The thresholds were fixed before the fresh captures using the earlier benign and multi-port comparison and the planned lab target count. They were not learned or validated on independent real devices. A scan-like pattern does not establish malicious intent or a device risk level."
+}

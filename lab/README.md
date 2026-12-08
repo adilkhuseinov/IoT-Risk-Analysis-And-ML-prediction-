@@ -232,6 +232,57 @@ Nmap activity was authorised. Packet patterns can show scanning behaviour;
 the capture manifest supplies the intent and authorisation context.
 
 The CICIoT2023 reconnaissance model uses a different 39-feature schema and
-was not applied to these Zeek rows. A compatible feature extractor or a
-separately trained Zeek model is required before model evaluation on live lab
-captures.
+was not applied to these Zeek rows. A later IoT-23 flow model used compatible
+connection fields but classified all 21 flows of the authorised Nmap capture
+as benign; see `data/iot23_behavior_metrics.json`.
+
+## Time-window reconnaissance check
+
+`app/recon_window_features.py` groups Zeek connection rows by source and
+aligned 60-second UTC window. It records distinct targets, distinct ports,
+the largest number of ports tried on one target, the largest number of targets
+contacted on one port, and the fraction of rejected or unanswered connections.
+The provisional indicators require at least half the connections to be `REJ`
+or `S0`, plus either three ports on one target or eight targets on one port.
+These thresholds were committed before the fresh validation captures.
+
+The fixed-target scripts `lab/capture_benign_window_validation.sh` and
+`lab/capture_recon_window_validation.sh` produced three new captures on the
+isolated `iot-lab` bridge. They verify running container names and IPs before
+sending traffic. `lab/process_window_capture.sh` uses Zeek 8.0.12 with `-C`
+and creates timestamped connection features. On Ubuntu, a fresh run uses:
+
+```sh
+sudo sh lab/capture_benign_window_validation.sh my-benign-capture
+sudo sh lab/capture_recon_window_validation.sh vertical my-vertical-capture
+sudo sh lab/capture_recon_window_validation.sh horizontal my-horizontal-capture
+sudo sh lab/process_window_capture.sh my-benign-capture
+sudo sh lab/process_window_capture.sh my-vertical-capture
+sudo sh lab/process_window_capture.sh my-horizontal-capture
+```
+
+Each script refuses to replace an existing capture. The 2026-12-08 runs saved
+21 benign web connections, 21 multi-port scan connections, and 13 single-port
+scan connections. Tcpdump reported zero dropped packets in each run. The
+[window validation report](../data/recon_window_validation.json) records the
+feature CSV hashes and all five baseline and validation windows:
+
+| Capture | Scan-like windows | Pattern |
+| --- | ---: | --- |
+| Earlier benign web mix | 0/1 | none |
+| Earlier three-target Nmap scan | 1/1 | multi-port target |
+| Fresh benign web mix | 0/1 | none |
+| Fresh three-target Nmap scan | 1/1 | multi-port target |
+| Fresh thirteen-target port-80 scan | 1/1 | multi-target port |
+
+The fresh captures differ in traffic and target selection, but they share one
+Docker host and bridge. Five windows are a smoke check, not a general accuracy
+estimate. A scan-like pattern does not establish malicious intent or the
+risk of a target device. The PCAPs and Zeek logs stay in ignored
+`data/external/lab-captures/` on the Mac and Ubuntu workspaces.
+
+The secure MQTT profiles exposed a restart problem: `mosquitto_passwd -c`
+failed when a container restarted with an existing password file.
+`lab/start-profile.sh` now updates an existing password file and creates one
+only on first start. The three running MQTT containers were patched and
+restarted, and the Docker image was rebuilt with the source fix.
