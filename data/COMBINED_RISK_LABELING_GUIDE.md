@@ -123,7 +123,7 @@ first combined training run, retain Zeek connection times in the joined
 evidence, record a controlled attack scenario with its ground truth, and
 review device/window labels under this guide.
 
-The 2026-12-08 broad benign HTTPS run now supplies nine draft device/window
+The first 2026-12-08 broad benign HTTPS run supplies nine draft device/window
 review rows and 27 linked Zeek flows. All nine combined labels remain empty:
 the linked scan is about 32 hours older, the capture covers only three known
 benign requests per profile, and asset impact is unknown. These rows are not
@@ -133,6 +133,17 @@ See `lab/README.md` and `data/recon_window_validation_extended.json` for the
 limited scenario results. The next iteration should collect a scan and traffic
 in one documented interval, then have a reviewer decide which device/window
 records have enough evidence for a combined low/medium/high/unknown label.
+
+Scan 14 and a second controlled benign capture now provide a contemporaneous
+example: the scan completed about seven seconds before the 27-request capture.
+Nine new draft review rows link both sources. All 23 scan 14 service strings
+match the prior scan 13 observations, and the exporter verifies the nine
+captured profiles' expected ports. The current scan has no reviewed exposure
+labels; none were copied from scan 13. All nine combined risk labels remain
+blank because three benign requests per profile are only partial coverage and
+asset impact is unknown. The rows are evidence for review, not supervised
+training examples. See `data/lab_device_window_review_scan_14.csv` and
+`lab/README.md` for the exact records and commands.
 
 ## Training admission and evaluation
 

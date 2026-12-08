@@ -338,6 +338,50 @@ python3 -m app.prepare_lab_device_window_review \
   --flows-output data/my_broad_flows.csv
 ```
 
-The review exporter rejects existing output files. A later combined review
-needs a contemporaneous scan, documented traffic coverage, explicit asset
-context, and human label decisions before supervised training.
+The review exporter rejects existing output files. The first broad capture
+had a stale scan; the next section records a fresh one. Documented traffic
+coverage, explicit asset context, and human label decisions are still needed
+before supervised combined-risk training.
+
+## Scan 14 and contemporaneous benign traffic
+
+On 2026-12-08, `lab/record_lab_scan.py` recorded application scan 14 of the
+isolated `iot-lab` bridge. Its [unlabeled review export](../data/exposure_review_scan_14.csv)
+contains all 23 lab profiles. The observed service strings match scan 13 for
+all 23 IPs; this comparison checks reproducibility of service observations,
+not the correctness of earlier proposed risk labels. Docker MAC addresses are
+not stable device identifiers, so review joins use `lab/profiles.csv`.
+
+Scan 14 completed at 15:51:06 UTC. The next broad benign HTTPS capture began
+at 15:51:13 UTC. It recorded 27 successful requests to nine profiles; tcpdump
+captured 459 packets with zero reported kernel drops, and Zeek produced 27 TLS
+connection records. The raw capture and manifest are under the ignored
+`data/external/lab-captures/window-broad-benign-scan14/` directory.
+
+The review exporter now checks that each profile's expected ports match the
+fresh scan, that requests and flow UIDs match the target and capture interval,
+and that the scan completed before the capture. With the default 30-minute
+join limit, it created [nine draft combined review rows](../data/lab_device_window_review_scan_14.csv)
+and [27 flow links](../data/lab_device_window_flows_scan_14.csv). The review
+window includes the scan completion and the capture. The rows retain observed
+services but have no exposure or combined risk labels. Three benign requests
+per profile give only partial traffic coverage, and asset impact remains
+unknown. The 30-minute limit is for evidence alignment, not a rule for
+assigning risk or admitting a row to training.
+
+To repeat the join with a new scan and capture, use fresh output names:
+
+```sh
+python3 -m app.prepare_lab_device_window_review \
+  --scan-csv data/exposure_review_scan_NEW.csv \
+  --profiles lab/profiles.csv \
+  --capture-dir data/external/lab-captures/NEW_BENIGN_CAPTURE \
+  --review-output data/NEW_device_review.csv \
+  --flows-output data/NEW_flow_links.csv
+```
+
+Human review must first decide the separate scan exposure labels. A combined
+low/medium/high label still needs the traffic coverage and asset context
+specified in `data/COMBINED_RISK_LABELING_GUIDE.md`. The
+[scan 14 review queue](../data/SCAN_14_REVIEW_QUEUE.md) lists the nine captured
+profiles, current services, and prior scan 13 labels for review context.

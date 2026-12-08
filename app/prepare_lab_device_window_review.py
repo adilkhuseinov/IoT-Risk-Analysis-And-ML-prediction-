@@ -1,4 +1,4 @@
-"""Join one controlled benign lab capture to prior scan observations for review.
+"""Join one controlled benign lab capture to scan observations for review.
 
 The scan labels remain separate proposals. This exporter never assigns a
 combined risk class or treats a few normal requests as full traffic coverage.
@@ -18,7 +18,8 @@ REVIEW_FIELDS = [
     "traffic_basis", "capture_coverage", "cve_evidence_ids",
     "vulnerability_status", "asset_context", "assessment_scope",
     "combined_risk_level", "label_reason", "review_status", "reviewer",
-    "label_date_utc", "scan_date_utc", "scan_age_hours",
+    "label_date_utc", "scan_date_utc", "scan_age_hours", "scan_age_minutes",
+    "scan_observed_services",
 ]
 FLOW_FIELDS = [
     "observation_id", "capture_id", "flow_uid", "start_time_utc",
@@ -41,10 +42,23 @@ def utc(value: str) -> datetime:
     return timestamp
 
 
-def prepare(scan_csv: Path, profile_csv: Path, capture_dir: Path) -> tuple[list[dict], list[dict]]:
-    profiles = read_csv(profile_csv, {"profile_id", "container_name", "ip_address", "note"})
+def prepare(
+    scan_csv: Path,
+    profile_csv: Path,
+    capture_dir: Path,
+    *,
+    max_scan_age_minutes: float = 30,
+) -> tuple[list[dict], list[dict]]:
+    if max_scan_age_minutes <= 0:
+        raise ValueError("Maximum scan age must be positive")
+    profiles = read_csv(profile_csv, {
+        "profile_id", "container_name", "ip_address", "expected_ports", "note",
+    })
     by_container = {row["container_name"]: row for row in profiles}
-    scans = read_csv(scan_csv, {"observation_id", "ip_address", "scan_date", "risk_level"})
+    scans = read_csv(scan_csv, {
+        "observation_id", "ip_address", "scan_date", "risk_level",
+        "observed_services", "source_type", "target_range",
+    })
     by_ip = {row["ip_address"]: row for row in scans}
     manifest = read_csv(capture_dir / "manifest.csv", {"scenario", "intent", "started_utc", "finished_utc"})
     if len(manifest) != 1 or manifest[0]["scenario"] != "broad_https_benign" or manifest[0]["intent"] != "authorized":
@@ -97,10 +111,37 @@ def prepare(scan_csv: Path, profile_csv: Path, capture_dir: Path) -> tuple[list[
         scan = by_ip.get(ip)
         if scan is None:
             raise ValueError(f"No scan observation for {ip}")
+        if scan["source_type"] != "simulated" or scan["target_range"] != "172.28.0.0/24":
+            raise ValueError(f"Scan source or network mismatch for {ip}")
+        expected_ports = set(profile["expected_ports"].split(";"))
+        observed_ports = {
+            service.strip().split(" ", 1)[0]
+            for service in scan["observed_services"].split(";")
+            if service.strip()
+        }
+        if observed_ports != expected_ports:
+            raise ValueError(
+                f"Open ports for {ip} differ from profile {profile['profile_id']}: "
+                f"observed={sorted(observed_ports)}, expected={sorted(expected_ports)}"
+            )
         scan_time = utc(scan["scan_date"])
         age_hours = (start - scan_time).total_seconds() / 3600
         if age_hours < 0:
             raise ValueError(f"Scan observation is later than capture for {ip}")
+        age_minutes = age_hours * 60
+        contemporaneous = age_minutes <= max_scan_age_minutes
+        if contemporaneous:
+            label_reason = (
+                f"Scan completed {age_minutes:.1f} minutes before capture. "
+                "Three controlled benign HTTPS requests provide partial traffic "
+                "coverage; asset impact and combined risk await human review."
+            )
+        else:
+            label_reason = (
+                f"Prior scan is {age_hours:.1f} hours older than the capture; "
+                "exposure label is a separate proposal. Three benign TLS requests "
+                "provide partial traffic coverage; no combined risk decision."
+            )
         observation_id = f"{capture_id}-{profile['profile_id']}"
         device_flows = sorted(flows[ip], key=lambda row: row["start_time_utc"])
         reviews.append({
@@ -108,7 +149,10 @@ def prepare(scan_csv: Path, profile_csv: Path, capture_dir: Path) -> tuple[list[
             "source_type": "simulated",
             "device_key": profile["profile_id"],
             "profile_id": profile["profile_id"],
-            "window_start_utc": manifest[0]["started_utc"],
+            "window_start_utc": (
+                scan_time.isoformat() if contemporaneous
+                else manifest[0]["started_utc"]
+            ),
             "window_end_utc": end_exclusive.isoformat(),
             "scan_observation_id": scan["observation_id"],
             "exposure_label": scan["risk_level"],
@@ -120,18 +164,16 @@ def prepare(scan_csv: Path, profile_csv: Path, capture_dir: Path) -> tuple[list[
             "cve_evidence_ids": "",
             "vulnerability_status": "not_applicable_lab",
             "asset_context": f"isolated Docker bridge; {profile['note']}; impact unknown",
-            "assessment_scope": "exposure_only",
+            "assessment_scope": "combined" if contemporaneous else "exposure_only",
             "combined_risk_level": "",
-            "label_reason": (
-                f"Prior scan is {age_hours:.1f} hours older than the capture; "
-                "exposure label is a separate proposal. Three benign TLS requests "
-                "provide partial traffic coverage; no combined risk decision."
-            ),
+            "label_reason": label_reason,
             "review_status": "draft",
             "reviewer": "",
             "label_date_utc": "",
             "scan_date_utc": scan["scan_date"],
             "scan_age_hours": f"{age_hours:.2f}",
+            "scan_age_minutes": f"{age_minutes:.2f}",
+            "scan_observed_services": scan["observed_services"],
         })
         for flow in device_flows:
             flow_links.append({
@@ -152,13 +194,17 @@ def main() -> None:
     parser.add_argument("--scan-csv", type=Path, required=True)
     parser.add_argument("--profiles", type=Path, required=True)
     parser.add_argument("--capture-dir", type=Path, required=True)
+    parser.add_argument("--max-scan-age-minutes", type=float, default=30)
     parser.add_argument("--review-output", type=Path, required=True)
     parser.add_argument("--flows-output", type=Path, required=True)
     args = parser.parse_args()
     for path in (args.review_output, args.flows_output):
         if path.exists():
             raise FileExistsError(path)
-    reviews, flows = prepare(args.scan_csv, args.profiles, args.capture_dir)
+    reviews, flows = prepare(
+        args.scan_csv, args.profiles, args.capture_dir,
+        max_scan_age_minutes=args.max_scan_age_minutes,
+    )
     for path, fields, rows in (
         (args.review_output, REVIEW_FIELDS, reviews),
         (args.flows_output, FLOW_FIELDS, flows),
