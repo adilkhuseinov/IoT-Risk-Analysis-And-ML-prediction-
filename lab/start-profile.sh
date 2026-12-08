@@ -90,7 +90,11 @@ if [ "$LAB_MQTTS" = 1 ]; then
         -addext 'subjectAltName=DNS:mqtts.iot-lab' >/dev/null 2>&1
 
     lab_password=$(openssl rand -hex 24)
-    mosquitto_passwd -b -c /etc/mosquitto/lab/passwd lab-device "$lab_password"
+    if [ -e /etc/mosquitto/lab/passwd ]; then
+        mosquitto_passwd -b /etc/mosquitto/lab/passwd lab-device "$lab_password"
+    else
+        mosquitto_passwd -b -c /etc/mosquitto/lab/passwd lab-device "$lab_password"
+    fi
     unset lab_password
     chown mosquitto:mosquitto /etc/mosquitto/lab/*
     chmod 600 /etc/mosquitto/lab/server.key /etc/mosquitto/lab/passwd
