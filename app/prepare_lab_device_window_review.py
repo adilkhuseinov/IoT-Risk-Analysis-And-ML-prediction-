@@ -7,7 +7,7 @@ combined risk class or treats a few normal requests as full traffic coverage.
 import argparse
 import csv
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 
@@ -50,15 +50,18 @@ def prepare(scan_csv: Path, profile_csv: Path, capture_dir: Path) -> tuple[list[
     if len(manifest) != 1 or manifest[0]["scenario"] != "broad_https_benign" or manifest[0]["intent"] != "authorized":
         raise ValueError("Expected one authorized broad HTTPS benign manifest")
     start, end = utc(manifest[0]["started_utc"]), utc(manifest[0]["finished_utc"])
-    if not start < end:
+    if end < start:
         raise ValueError("Invalid capture interval")
+    # Capture manifests use second-resolution shell timestamps. An entire
+    # fast lab run can begin and finish in the same second.
+    end_exclusive = end + timedelta(seconds=1)
     requests = read_csv(capture_dir / "requests.csv", {"container_name", "ip_address", "request_utc", "method", "path", "http_status"})
     requested = defaultdict(list)
     for request in requests:
         profile = by_container.get(request["container_name"])
         if profile is None or profile["ip_address"] != request["ip_address"]:
             raise ValueError(f"Request profile/IP mismatch: {request}")
-        if not start <= utc(request["request_utc"]) <= end:
+        if not start <= utc(request["request_utc"]) < end_exclusive:
             raise ValueError("Request falls outside capture interval")
         if request["method"] != "GET" or request["http_status"] not in {"200", "404"}:
             raise ValueError("Unexpected benign request record")
@@ -79,7 +82,7 @@ def prepare(scan_csv: Path, profile_csv: Path, capture_dir: Path) -> tuple[list[
             raise ValueError(f"Duplicate flow UID: {flow['uid']}")
         seen_uids.add(flow["uid"])
         flow_time = utc(flow["start_time_utc"])
-        if not start <= flow_time <= end:
+        if not start <= flow_time < end_exclusive:
             raise ValueError(f"Flow falls outside capture interval: {flow['uid']}")
         if flow["dst_port"] != "443" or flow["conn_state"] != "SF" or not flow["ssl_version"].startswith("TLS"):
             raise ValueError(f"Expected successful TLS connection: {flow['uid']}")
@@ -106,7 +109,7 @@ def prepare(scan_csv: Path, profile_csv: Path, capture_dir: Path) -> tuple[list[
             "device_key": profile["profile_id"],
             "profile_id": profile["profile_id"],
             "window_start_utc": manifest[0]["started_utc"],
-            "window_end_utc": manifest[0]["finished_utc"],
+            "window_end_utc": end_exclusive.isoformat(),
             "scan_observation_id": scan["observation_id"],
             "exposure_label": scan["risk_level"],
             "capture_id": capture_id,
