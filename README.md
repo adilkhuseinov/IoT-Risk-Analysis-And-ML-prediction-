@@ -46,6 +46,8 @@ The [combined risk labelling guide](data/COMBINED_RISK_LABELING_GUIDE.md)
 defines the evidence and review requirements for a future device-level
 low/medium/high target. It is a draft policy; no combined model has been
 trained or connected to the dashboard.
+The proposed [smart-home and industrial IoT contexts](data/ASSET_CONTEXT_SCENARIOS.md)
+need reviewed roles and impact before they can inform those labels.
 
 ## Provisional scan-exposure experiment
 
