@@ -22,6 +22,11 @@ UNSW-NB15, and the IoT CWE/CAPEC dataset, joined to NVD CVSS data. The traffic
 models and the scan-exposure model use different input features and should be
 evaluated as separate tasks.
 
+The [combined risk labelling guide](data/COMBINED_RISK_LABELING_GUIDE.md)
+defines the evidence and review requirements for a future device-level
+low/medium/high target. It is a draft policy; no combined model has been
+trained or connected to the dashboard.
+
 ## Provisional scan-exposure experiment
 
 `python3 -m app.train_exposure_model` reads the proposed labels from scan 13,

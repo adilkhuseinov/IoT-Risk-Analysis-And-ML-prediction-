@@ -8,6 +8,11 @@ machine-learning training and evaluation.
 The labels describe estimated network exposure. They do not prove that a
 device is vulnerable, compromised, or being attacked.
 
+For a future assessment that also uses traffic, verified vulnerability
+evidence, and asset context, see the separate
+[combined risk labelling guide](COMBINED_RISK_LABELING_GUIDE.md). Its target
+must be reviewed independently of these exposure labels.
+
 ## Training labels
 
 The supervised model uses:
