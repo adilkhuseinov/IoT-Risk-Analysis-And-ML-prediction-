@@ -1,0 +1,100 @@
+{
+  "capture_id": "dual-source-20261209",
+  "capture_file": "data/external/lab-captures/dual-source-20261209/capture.pcap",
+  "capture_sha256": "19f67f56280a0fef8fcd8dfbbe3bf8ced0c177baf3df6e798b065fec8d4189a3",
+  "feature_file": "data/external/lab-captures/dual-source-20261209/ton_features_with_times.csv",
+  "feature_sha256": "ff0341ab7f11b319d5076b2b38c77d95bfa88aa684d8a969d6941e7b9c9ec77b",
+  "manifest_sha256": "86aa4defcc8a4fe8d93a392c4fa333c3d84d1616f30d5c7936e635817de54f12",
+  "sources": [
+    {
+      "source_ip": "172.28.0.241",
+      "source_role": "lab_client",
+      "scenario_ground_truth": "benign_http",
+      "intent": "normal",
+      "operation_file": "benign_requests.csv",
+      "operation_sha256": "70ea762c737d902592627d0c7a062747d3f4257f9ef15efaea26fefabf688608",
+      "operation_count": 18,
+      "flow_count": 18,
+      "target_count": 3,
+      "connection_states": {
+        "SF": 18
+      },
+      "scan_like_windows": 0,
+      "windows": [
+        {
+          "source_ip": "172.28.0.241",
+          "window_start_utc": "2026-12-08T16:35:00+00:00",
+          "window_seconds": 60,
+          "first_flow_utc": "2026-12-08T16:35:49.821523+00:00",
+          "last_flow_utc": "2026-12-08T16:35:58.323300+00:00",
+          "flow_count": 15,
+          "distinct_targets": 3,
+          "distinct_ports": 2,
+          "max_ports_per_target": 1,
+          "max_targets_per_port": 2,
+          "failed_fraction": 0.0,
+          "connection_states": {
+            "SF": 15
+          },
+          "scan_like_pattern": "none"
+        },
+        {
+          "source_ip": "172.28.0.241",
+          "window_start_utc": "2026-12-08T16:36:00+00:00",
+          "window_seconds": 60,
+          "first_flow_utc": "2026-12-08T16:36:00.385612+00:00",
+          "last_flow_utc": "2026-12-08T16:36:00.437763+00:00",
+          "flow_count": 3,
+          "distinct_targets": 3,
+          "distinct_ports": 2,
+          "max_ports_per_target": 1,
+          "max_targets_per_port": 2,
+          "failed_fraction": 0.0,
+          "connection_states": {
+            "SF": 3
+          },
+          "scan_like_pattern": "none"
+        }
+      ]
+    },
+    {
+      "source_ip": "172.28.0.240",
+      "source_role": "emulated_probe_source",
+      "scenario_ground_truth": "recon_probe",
+      "intent": "controlled_recon",
+      "operation_file": "recon_probes.csv",
+      "operation_sha256": "5750ea8bd84827c7e67dc6e4353ed968c3a0da1d297b536bcb066acc8157da68",
+      "operation_count": 21,
+      "flow_count": 21,
+      "target_count": 3,
+      "connection_states": {
+        "REJ": 16,
+        "RSTO": 3,
+        "SF": 2
+      },
+      "scan_like_windows": 1,
+      "windows": [
+        {
+          "source_ip": "172.28.0.240",
+          "window_start_utc": "2026-12-08T16:36:00+00:00",
+          "window_seconds": 60,
+          "first_flow_utc": "2026-12-08T16:36:02.494750+00:00",
+          "last_flow_utc": "2026-12-08T16:36:02.928909+00:00",
+          "flow_count": 21,
+          "distinct_targets": 3,
+          "distinct_ports": 7,
+          "max_ports_per_target": 7,
+          "max_targets_per_port": 3,
+          "failed_fraction": 0.7619047619047619,
+          "connection_states": {
+            "REJ": 16,
+            "RSTO": 3,
+            "SF": 2
+          },
+          "scan_like_pattern": "multi_port_target"
+        }
+      ]
+    }
+  ],
+  "interpretation": "Both clients and targets were simulated on one isolated Docker bridge. Source role and scripted actions supply scenario ground truth; a scan-like window alone does not establish malicious intent, device compromise, or low/medium/high device risk. Selected ports and short traffic windows provide partial coverage."
+}

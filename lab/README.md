@@ -394,3 +394,48 @@ remain unlabeled for combined risk. A
 [joined draft](../data/lab_device_window_review_scan_14_with_exposure.csv)
 now records the separately reviewed exposure labels with source and reviewer
 details while leaving all combined risk fields empty.
+
+## Dual-source traffic capture (2026-12-09)
+
+`lab/capture_dual_source_scenarios.sh` created two temporary Alpine clients
+on the isolated `iot-lab` bridge. The normal client at `.241` made 18 HTTP
+requests to three lab profiles. The emulated probe source at `.240` attempted
+21 target/port combinations across three other profiles. The script records
+every intended action, source IP, target, port, timestamp, and exit code. It
+removes the temporary clients after capture; no host ports are published.
+
+Tcpdump recorded 282 packets with zero reported kernel drops. Zeek produced
+39 connection records: 18 successful HTTP responses for the normal client,
+and 21 probe connections for the second source. The
+[source-specific report](../data/dual_source_lab_validation_20261209.json)
+checks every manifest target/port against Zeek, stores capture and feature
+hashes, and records the fixed 60-second indicator result:
+
+| Source | Scripted ground truth | Flows | Scan-like windows |
+| --- | --- | ---: | ---: |
+| `.241` | Normal HTTP requests | 18 | 0/2 |
+| `.240` | Controlled reconnaissance exercise | 21 | 1/1 |
+
+The probe window had seven distinct ports per target and 16 rejected
+connections among 21 flows. The normal windows had successful HTTP traffic.
+The source-role manifest supplies the scenario truth; the traffic pattern
+alone does not establish malicious intent. This is one short lab capture,
+not a general detection-rate estimate or a low/medium/high device-risk
+label. It was collected after scan 14's contemporaneous benign window and is
+kept as separate behaviour evidence. Raw PCAP, Zeek logs, and operation CSVs
+remain ignored under `data/external/lab-captures/dual-source-20261209/` on
+Mac and Ubuntu.
+
+To repeat with a new capture ID:
+
+```sh
+sudo sh lab/capture_dual_source_scenarios.sh my-dual-source
+sudo sh lab/process_window_capture.sh my-dual-source
+python3 -m app.summarize_dual_source_capture \
+  --capture-dir data/external/lab-captures/my-dual-source \
+  --output data/my_dual_source_report.json
+```
+
+The model trained on reviewed scan 14 exposure labels still addresses only
+service exposure. Asset role and impact remain blank in the review worksheet,
+and the combined device/window rows still have no combined risk labels.

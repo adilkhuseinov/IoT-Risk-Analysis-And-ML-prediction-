@@ -148,6 +148,13 @@ reviewed exposure labels without assigning combined labels. These rows are
 evidence for review, not supervised combined training examples. See
 `lab/README.md` for the exact records and commands.
 
+A later dual-source capture records scripted normal HTTP activity from one
+temporary lab client and controlled port probes from another. Its source-role
+manifest and Zeek flows support behaviour-scenario checks, but the capture
+does not supply real IoT asset impact or human-reviewed combined risk labels.
+Keep its `controlled_recon` ground truth separate from a claim of malicious
+intent or device compromise.
+
 ## Training admission and evaluation
 
 Admit a combined review record to supervised training only after a human

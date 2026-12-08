@@ -86,6 +86,13 @@ exposure labels in
 low/medium/high fields remain blank, so they are still excluded from combined
 model training.
 
+A later [dual-source lab capture](lab/README.md#dual-source-traffic-capture-2026-12-09)
+records 18 scripted normal HTTP connections and 21 controlled port probes
+from two distinct Docker clients. The fixed recon-window indicator marked
+the probe source and left the normal client unmarked in this capture. It is
+behaviour evidence for scenario review, not another independent IoT device
+dataset or a combined-risk label.
+
 ## Exploratory CICIoT2023 reconnaissance experiment
 
 `python3 -m app.train_ciciot2023_recon_model` trains a separate three-class
