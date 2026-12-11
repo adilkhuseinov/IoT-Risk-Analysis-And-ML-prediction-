@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Run inside Ubuntu with: prlctl exec 'Ubuntu 26.04 ARM64' --user parallels /bin/bash /media/psf/Home/Desktop/Investigation/IoT-Risk-Analysis-And-ML-prediction-/lab/deploy_flask_vm.sh
+set -euo pipefail
+
+source_dir=/media/psf/Home/Desktop/Investigation/IoT-Risk-Analysis-And-ML-prediction-
+target_dir=/home/parallels/Desktop/IoT-Risk
+
+test -f "$source_dir/app/web.py"
+test -f "$target_dir/data/iot_risk.db"
+test -f "$target_dir/data/exposure_model_v3.joblib"
+
+before_db=$(sha256sum "$target_dir/data/iot_risk.db" | cut -d' ' -f1)
+before_model=$(sha256sum "$target_dir/data/exposure_model_v3.joblib" | cut -d' ' -f1)
+
+rsync -a --exclude='__pycache__/' "$source_dir/app/" "$target_dir/app/"
+rsync -a --exclude='__pycache__/' "$source_dir/tests/" "$target_dir/tests/"
+install -m 0644 "$source_dir/requirements.txt" "$target_dir/requirements.txt"
+install -m 0644 "$source_dir/data/exposure_review_scan_14_working.csv" "$target_dir/data/exposure_review_scan_14_working.csv"
+install -m 0644 "$source_dir/data/exposure_model_v3_metrics.json" "$target_dir/data/exposure_model_v3_metrics.json"
+mkdir -p "$target_dir/presentation/screenshots"
+install -m 0644 "$source_dir/presentation/DEMO.md" "$target_dir/presentation/DEMO.md"
+install -m 0644 "$source_dir/lab/verify_flask_vm.py" "$target_dir/lab/verify_flask_vm.py"
+install -m 0644 "$source_dir/lab/capture_presentation.py" "$target_dir/lab/capture_presentation.py"
+install -m 0644 "$source_dir/lab/write_docker_check.py" "$target_dir/lab/write_docker_check.py"
+rsync -a --exclude='*.html' "$source_dir/presentation/screenshots/" "$target_dir/presentation/screenshots/"
+
+"$target_dir/.venv/bin/python" -m pip install 'Flask>=3.1,<4'
+
+test "$before_db" = "$(sha256sum "$target_dir/data/iot_risk.db" | cut -d' ' -f1)"
+test "$before_model" = "$(sha256sum "$target_dir/data/exposure_model_v3.joblib" | cut -d' ' -f1)"
+
+cd "$target_dir"
+PYTHONPATH=. .venv/bin/python -m pytest -q tests/test_exposure_inference.py tests/test_dashboard.py tests/test_web.py

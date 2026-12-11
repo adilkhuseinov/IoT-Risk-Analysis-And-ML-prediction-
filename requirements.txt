@@ -1,8 +1,6 @@
-streamlit
+Flask>=3.1,<4
 pandas
-plotly
 bcrypt
-python-dotenv
 pytest
 scikit-learn
 joblib

@@ -1,12 +1,7 @@
-import json
-
-
 from datetime import datetime, timezone
 from app.real_scanner import run_real_scan
 from app.database import get_connection
 from app.demo_scanner import run_demo_scan
-from app.features import extract_features
-from app.ml_model import predict_risk
 from app.risk_engine import assess_device
 
 
@@ -143,29 +138,6 @@ def _save_scan(
                     ),
                 )
 
-            features = extract_features(device)
-            model_prediction = predict_risk(features)
-
-            connection.execute(
-                """
-                INSERT INTO model_prediction (
-                    device_id,
-                    predicted_risk,
-                    confidence,
-                    probabilities_json,
-                    model_version
-                )
-                VALUES (?, ?, ?, ?, ?)
-                """,
-                (
-                    device_id,
-                    model_prediction["risk_level"],
-                    model_prediction["confidence"],
-                    json.dumps(model_prediction["probabilities"]),
-                    model_prediction["model_version"],
-                ),
-            )
-
         connection.execute(
             """
             INSERT INTO audit_event (
@@ -177,11 +149,10 @@ def _save_scan(
             """,
             (
                 user_id,
-		        f"{scan_mode}_scan_completed",
-		        f"Completed {scan_mode} scan for {target_range}",
+                f"{scan_mode}_scan_completed",
+                f"Completed {scan_mode} scan for {target_range}",
             ),
-
-	    )
+        )
     return scan_id
 
 

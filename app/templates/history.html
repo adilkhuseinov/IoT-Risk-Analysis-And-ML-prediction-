@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Evidence workspace</p><h1>Scan history</h1><p class="lede">Each row is one recorded scan. Open a completed scan to review its hosts.</p></div></div>
+<section class="panel evidence-section">
+  {% if scans %}
+  <div class="table-scroll"><table>
+    <caption class="sr-only">Recorded scans and their completion status</caption>
+    <thead><tr><th scope="col">Scan</th><th scope="col">Target</th><th scope="col">Mode</th><th scope="col">Status</th><th scope="col">Completed</th><th scope="col">Started by</th></tr></thead>
+    <tbody>{% for scan in scans %}<tr>
+      <td>{% if scan.status == 'completed' %}<a href="{{ url_for('dashboard', scan_id=scan.scan_id, mode=dashboard_mode) }}">#{{ scan.scan_id }}</a>{% else %}#{{ scan.scan_id }}{% endif %}</td>
+      <td class="mono">{{ scan.target_range }}</td><td>{{ scan.scan_mode }}</td><td>{{ scan.status|title }}</td>
+      <td>{{ readable_time(scan.completed_at) }}</td><td>{{ scan.created_by }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty-state"><h2>No scan history yet</h2><p>Completed and failed scans will be listed here when recorded.</p></div>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Evidence workspace</p>
+    <h1>{{ ('ML exposure' if mode == 'ml' else 'Rule priority') ~ (' inventory' if inventory_only else ' dashboard') }}</h1>
+    <p class="lede">Review one recorded scan at a time using the selected assessment method.</p>
+  </div>
+  {% if scan %}<a class="button button-secondary" href="{{ url_for('export_csv', scan_id=scan.scan_id, mode=mode) }}">Export {{ 'ML' if mode == 'ml' else 'rule' }} CSV</a>{% endif %}
+</div>
+<nav class="assessment-switch" aria-label="Assessment method">
+  <a href="{{ url_for('dashboard', mode='rules', scan_id=scan.scan_id) if scan else url_for('dashboard', mode='rules') }}" {% if mode == 'rules' %}aria-current="page"{% endif %}>Rule priorities</a>
+  <a href="{{ url_for('dashboard', mode='ml', scan_id=scan.scan_id) if scan else url_for('dashboard', mode='ml') }}" {% if mode == 'ml' %}aria-current="page"{% endif %}>Experimental ML exposure</a>
+</nav>
+{% if mode == 'ml' %}
+<div class="notice notice-info" role="note">Reviewed v3 exposure experiment for unchanged Docker lab profiles only. Excluded profiles, changed services and non-lab hosts show Unavailable. This is not a real-device accuracy estimate or a combined device-risk label.</div>
+{% else %}
+<div class="notice notice-info" role="note">Service-based rule priorities from saved scan evidence. These are not reviewed combined device-risk labels or proof of compromise.</div>
+{% endif %}
+
+{% if not scan %}
+  <section class="panel empty-state">
+    <h2>No completed scans yet</h2>
+    <p>Once an administrator runs an authorised scan, its hosts and service observations will appear here.</p>
+    {% if current_user.role == 'admin' %}<a class="button button-primary" href="{{ url_for('scan_page') }}">Open scan page</a>{% endif %}
+  </section>
+{% else %}
+  <section class="panel scan-context" aria-label="Selected scan">
+    <form method="get" action="{{ url_for('dashboard') }}">
+      <input type="hidden" name="mode" value="{{ mode }}">
+      <label for="scan_id">Recorded scan</label>
+      <select id="scan_id" name="scan_id">
+        {% for item in scans %}
+          <option value="{{ item.scan_id }}" {% if item.scan_id == scan.scan_id %}selected{% endif %}>Scan #{{ item.scan_id }} · {{ item.target_range }} · {{ readable_time(item.completed_at) }}</option>
+        {% endfor %}
+      </select>
+      <button class="button button-secondary select-submit" type="submit">Show scan</button>
+    </form>
+    <p class="context-meta">{{ scan.scan_mode }} scan · Completed {{ readable_time(scan.completed_at) }}</p>
+  </section>
+
+  {% if not inventory_only %}
+  <section class="metric-grid" aria-label="Selected scan summary">
+    <div class="metric-card"><span class="metric-label">Observed hosts</span><strong>{{ counts.values()|sum }}</strong><span class="metric-note">In scan #{{ scan.scan_id }}</span></div>
+    <div class="metric-card"><span class="metric-label">High</span><strong>{{ counts.high }}</strong><span class="metric-note">{{ 'ML exposure' if mode == 'ml' else 'Rule priority' }}</span></div>
+    <div class="metric-card"><span class="metric-label">Medium</span><strong>{{ counts.medium }}</strong><span class="metric-note">{{ 'ML exposure' if mode == 'ml' else 'Rule priority' }}</span></div>
+    <div class="metric-card"><span class="metric-label">{{ 'Unavailable' if mode == 'ml' else 'Unknown' }}</span><strong>{{ counts.unavailable if mode == 'ml' else counts.unknown }}</strong><span class="metric-note">{{ 'Outside reviewed v3 scope' if mode == 'ml' else 'Evidence incomplete' }}</span></div>
+    <div class="metric-card"><span class="metric-label">Low</span><strong>{{ counts.low }}</strong><span class="metric-note">{{ 'ML exposure' if mode == 'ml' else 'Rule priority' }}</span></div>
+  </section>
+  {% endif %}
+
+  <section id="hosts" class="panel evidence-section">
+    <div class="section-heading">
+      <div><p class="eyebrow">Selected scan</p><h2>Host observations</h2></div>
+      <div class="filter-links" aria-label="Filter by {{ 'ML exposure' if mode == 'ml' else 'rule priority' }}">
+        <a href="{{ url_for('dashboard', scan_id=scan.scan_id, mode=mode, priority='all') }}#hosts" {% if priority == 'all' %}aria-current="true"{% endif %}>All</a>
+        {% for item in priorities %}<a href="{{ url_for('dashboard', scan_id=scan.scan_id, mode=mode, priority=item) }}#hosts" {% if priority == item %}aria-current="true"{% endif %}>{{ item|title }}</a>{% endfor %}
+      </div>
+    </div>
+    {% if devices %}
+      <div class="table-scroll">
+        <table>
+          <caption class="sr-only">Hosts in scan {{ scan.scan_id }} with {{ 'experimental ML exposure' if mode == 'ml' else 'rule priority' }} and service count</caption>
+          <thead><tr><th scope="col">IP address</th><th scope="col">{{ 'Experimental ML exposure' if mode == 'ml' else 'Rule priority' }}</th><th scope="col">Open services</th><th scope="col">Vendor hint</th><th scope="col">Evidence</th></tr></thead>
+          <tbody>
+            {% for device in devices %}
+              <tr>
+                <td class="mono">{{ device.ip_address }}</td>
+                <td><span class="priority priority-{{ device.view_level }}">{{ device.view_level|title }}</span></td>
+                <td>{{ device.service_count }}</td>
+                <td>{{ device.vendor or 'Unknown' }}</td>
+                <td><a href="{{ url_for('dashboard', scan_id=scan.scan_id, mode=mode, priority=priority, device_id=device.device_id) }}#detail">Inspect</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}<p class="empty-copy">{{ 'No hosts match this priority filter.' if priority != 'all' else 'This scan has no saved host observations.' }}</p>{% endif %}
+  </section>
+
+  {% if detail %}
+  <section id="detail" class="panel detail-section" aria-labelledby="detail-title">
+    <p class="eyebrow">Evidence detail · Scan #{{ scan.scan_id }}</p>
+    <div class="section-heading"><h2 id="detail-title" class="mono">{{ detail.ip_address }}</h2><span class="priority priority-{{ detail.view_level }}">{{ detail.view_level|title }}</span></div>
+    <dl class="detail-grid">
+      {% if mode == 'ml' %}
+      <div><dt>Experimental ML exposure</dt><dd>{{ detail.view_level|title }}{% if detail.experimental_ml.status == 'available' %} · {{ detail.experimental_ml.model_version }}{% endif %}</dd></div>
+      <div><dt>ML scope</dt><dd>{{ detail.experimental_ml.reason }}{% if detail.experimental_ml.status == 'available' %} Profile {{ detail.experimental_ml.profile_id }}. This is an internal experiment, not a real-device accuracy estimate.{% endif %}</dd></div>
+      {% else %}
+      <div><dt>Rule explanation</dt><dd>{{ detail.explanation or 'No rule explanation was saved for this host.' }}</dd></div>
+      <div><dt>Rule version</dt><dd>{{ detail.rule_version or 'Unavailable' }}</dd></div>
+      {% endif %}
+      <div><dt>Observed services</dt><dd>{{ detail.service_summary or 'None recorded' }}</dd></div>
+      <div><dt>Identification</dt><dd>{{ detail.vendor or 'Unknown vendor' }} · {{ detail.device_type or 'Unknown device type' }}</dd></div>
+    </dl>
+    <p class="detail-note">Vendor and device type are identification hints. This record does not verify a physical asset role.</p>
+  </section>
+  {% endif %}
+{% endif %}
+{% endblock %}

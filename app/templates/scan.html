@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Administrator action</p><h1>Authorised scan</h1><p class="lede">Run a scan only within the configured approved ranges. The current scanner discovers hosts by ARP before inspecting services.</p></div></div>
+<div class="two-column">
+  <form class="panel form-panel" method="post" action="{{ url_for('scan_page') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="target_range">Private IPv4 target</label>
+    <input id="target_range" name="target_range" value="{{ request.form.get('target_range', default_target) }}" inputmode="text" spellcheck="false" required aria-describedby="scope-help">
+    <p id="scope-help" class="help-text">Configured range{% if allowed_networks|length != 1 %}s{% endif %}: {{ allowed_networks|join(', ') }}. Targets outside these ranges are rejected.</p>
+    <label class="checkbox-row"><input type="checkbox" name="confirmed" value="yes" required> <span>I confirm that I am authorised to scan this target.</span></label>
+    <button class="button button-primary" type="submit">Run scan</button>
+  </form>
+  <aside class="panel aside-panel"><h2>Before you start</h2><p>The scan uses ARP discovery on a local interface, then Nmap service checks on discovered IPs. A silent or isolated device may not appear.</p><p>Results are stored as scan and service observations. A rule priority is a review aid, not evidence of compromise.</p></aside>
+</div>
+{% endblock %}

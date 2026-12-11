@@ -1,8 +1,0 @@
-observation_id,scan_id,source_type,scan_date,target_range,ip_address,mac_address,vendor,device_type,observed_services,identity_confidence,open_port_count,service_count,has_telnet,has_ftp,has_http,has_https,has_remote_admin,insecure_service_count,unknown_service_count,risk_level,label_reason,label_date,reviewer
-scan-11-device-35,11,simulated,2026-12-06T12:43:11.027599+00:00,172.28.0.0/24,172.28.0.10,9a:3f:a1:86:c1:26,Unknown: locally administered,Unknown,80/tcp http nginx 1.31.10,0.0,1,1,0,0,1,0,0,1,0,,,,
-scan-11-device-36,11,simulated,2026-12-06T12:43:11.027599+00:00,172.28.0.0/24,172.28.0.20,e6:6a:c0:bb:1b:84,Unknown: locally administered,Unknown,21/tcp echo; 23/tcp echo; 80/tcp echo,0.0,3,3,0,0,0,0,0,0,0,,,,
-scan-11-device-37,11,simulated,2026-12-06T12:43:11.027599+00:00,172.28.0.0/24,172.28.0.30,42:62:a0:e6:b2:9f,Unknown: locally administered,Unknown,443/tcp https,0.0,1,1,0,0,0,1,0,0,0,,,,
-scan-11-device-38,11,simulated,2026-12-06T12:43:11.027599+00:00,172.28.0.0/24,172.28.0.40,76:da:66:38:6f:96,Unknown: locally administered,Unknown,23/tcp telnet BusyBox telnetd,0.0,1,1,1,0,0,0,0,1,0,,,,
-scan-11-device-39,11,simulated,2026-12-06T12:43:11.027599+00:00,172.28.0.0/24,172.28.0.50,aa:71:80:70:10:f9,Unknown: locally administered,Unknown,21/tcp ftp vsftpd (broken: both local and anonymous access disabled!),0.0,1,1,0,1,0,0,0,1,0,,,,
-scan-11-device-40,11,simulated,2026-12-06T12:43:11.027599+00:00,172.28.0.0/24,172.28.0.60,c6:fb:ee:d1:55:f8,Unknown: locally administered,Unknown,23/tcp telnet BusyBox telnetd; 80/tcp http,0.0,2,2,1,0,1,0,0,2,0,,,,
-scan-11-device-41,11,simulated,2026-12-06T12:43:11.027599+00:00,172.28.0.0/24,172.28.0.70,b2:48:9d:82:cb:cf,Unknown: locally administered,Unknown,443/tcp https nginx 1.31.10,0.0,1,1,0,0,0,1,0,0,0,,,,

@@ -13,6 +13,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
+data/.flask-secret-key
 *.log
 data/external/
 data/model_backups/

@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel empty-state"><p class="eyebrow">Request error</p><h1>{{ error.code }}</h1><p>{{ error.description }}</p><a class="button button-secondary" href="{{ url_for('dashboard') if current_user else url_for('login') }}">Return to {{ 'overview' if current_user else 'sign in' }}</a></section>
+{% endblock %}

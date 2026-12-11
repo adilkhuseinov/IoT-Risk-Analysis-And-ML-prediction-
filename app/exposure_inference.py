@@ -1,0 +1,102 @@
+"""Bounded inference for reviewed Docker lab service profiles only."""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+from functools import lru_cache
+from pathlib import Path
+
+import joblib
+import pandas as pd
+import sklearn
+
+from app.features import extract_features
+
+
+ROOT = Path(__file__).resolve().parent.parent
+REVIEW = ROOT / "data/exposure_review_scan_14_working.csv"
+METRICS = ROOT / "data/exposure_model_v3_metrics.json"
+ARTIFACT = ROOT / "data/exposure_model_v3.joblib"
+LAB_RANGE = "172.28.0.0/24"
+
+
+def service_signature(services: list[dict]) -> tuple[tuple[int, str, str], ...]:
+    return tuple(sorted(
+        (int(service["port"]), str(service["protocol"]).lower(),
+         str(service.get("service_name") or "").lower())
+        for service in services
+    ))
+
+
+def reviewed_signature(text: str) -> tuple[tuple[int, str, str], ...]:
+    services = []
+    for observation in text.split(";"):
+        fields = observation.strip().split(maxsplit=2)
+        if len(fields) < 2:
+            raise ValueError("Invalid reviewed service observation")
+        port, protocol = fields[0].split("/", maxsplit=1)
+        services.append({"port": int(port), "protocol": protocol,
+                         "service_name": fields[1]})
+    return service_signature(services)
+
+
+@lru_cache(maxsize=1)
+def reviewed_profiles() -> dict[str, tuple[str, tuple[tuple[int, str, str], ...]]]:
+    with REVIEW.open(newline="", encoding="utf-8") as handle:
+        return {
+            row["ip_address"]: (row["profile_id"], reviewed_signature(row["observed_services"]))
+            for row in csv.DictReader(handle) if row["risk_level"] in {"low", "medium", "high"}
+        }
+
+
+@lru_cache(maxsize=1)
+def model_bundle() -> dict:
+    metrics = json.loads(METRICS.read_text(encoding="utf-8"))
+    bundle = joblib.load(ARTIFACT)
+    columns = bundle["feature_columns"]
+    if (metrics["status"] != "human_review_complete"
+            or hashlib.sha256(REVIEW.read_bytes()).hexdigest() != metrics["source_sha256"]
+            or bundle["review_status"] != "human_review_complete"
+            or bundle["model_version"] != "scan-exposure-rf-v3-reviewed"
+            or bundle["training_scan_id"] != 14
+            or bundle["human_reviewed_profiles"] != 21
+            or columns != metrics["feature_columns"]
+            or list(bundle["model"].feature_names_in_) != columns
+            or sklearn.__version__ != metrics["scikit_learn_version"]):
+        raise ValueError("Reviewed v3 artifact, schema, or scikit-learn version mismatch")
+    return bundle
+
+
+def experimental_exposure(scan: dict, device: dict) -> dict:
+    """Return a result only for an unchanged, human-reviewed lab profile."""
+    result = {"status": "unavailable", "prediction": None, "model_version": None,
+              "profile_id": None, "reason": "Outside the reviewed Docker lab scan scope."}
+    if scan["target_range"] != LAB_RANGE or scan["scan_mode"] != "nmap":
+        return result
+    profile = reviewed_profiles().get(device["ip_address"])
+    if profile is None:
+        result["reason"] = "Profile was excluded from the reviewed training set or is not a reviewed lab host."
+        return result
+    profile_id, expected = profile
+    result["profile_id"] = profile_id
+    observed = service_signature(device["services"])
+    if observed != expected:
+        result["reason"] = "Observed services differ from the reviewed lab profile."
+        return result
+    features = extract_features({"services": device["services"]})
+    try:
+        bundle = model_bundle()
+        frame = pd.DataFrame([{column: features[column] for column in bundle["feature_columns"]}],
+                             columns=bundle["feature_columns"])
+        prediction = str(bundle["model"].predict(frame)[0]).lower()
+        if prediction not in {"low", "medium", "high"}:
+            raise ValueError("Unexpected exposure class")
+    except (OSError, KeyError, ValueError, ImportError, AttributeError) as error:
+        result["reason"] = f"Reviewed v3 model could not be loaded: {error}"
+        return result
+    result.update(status="available", prediction=prediction,
+                  model_version=bundle["model_version"],
+                  reason="Seen lab profile; internal experiment.")
+    return result

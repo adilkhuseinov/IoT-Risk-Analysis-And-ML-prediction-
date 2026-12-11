@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="login-wrap">
+  <div class="login-intro">
+    <p class="eyebrow">Local evidence workspace</p>
+    <h1>Sign in to review scan evidence.</h1>
+    <p>Inspect observed services, rule priorities, and scan history. Scanning is restricted to administrator accounts.</p>
+  </div>
+  <form class="panel login-form" method="post" action="{{ url_for('login') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>Account access</h2>
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" required autofocus>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button class="button button-primary" type="submit">Sign in</button>
+  </form>
+</div>
+{% endblock %}
