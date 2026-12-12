@@ -12,11 +12,6 @@
   <a href="{{ url_for('dashboard', mode='rules', scan_id=scan.scan_id) if scan else url_for('dashboard', mode='rules') }}" {% if mode == 'rules' %}aria-current="page"{% endif %}>Rule priorities</a>
   <a href="{{ url_for('dashboard', mode='ml', scan_id=scan.scan_id) if scan else url_for('dashboard', mode='ml') }}" {% if mode == 'ml' %}aria-current="page"{% endif %}>Experimental ML exposure</a>
 </nav>
-{% if mode == 'ml' %}
-<div class="notice notice-info" role="note">Reviewed v3 exposure experiment for unchanged Docker lab profiles only. Excluded profiles, changed services and non-lab hosts show Unavailable. This is not a real-device accuracy estimate or a combined device-risk label.</div>
-{% else %}
-<div class="notice notice-info" role="note">Service-based rule priorities from saved scan evidence. These are not reviewed combined device-risk labels or proof of compromise.</div>
-{% endif %}
 
 {% if not scan %}
   <section class="panel empty-state">
