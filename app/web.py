@@ -8,6 +8,7 @@ import io
 import ipaddress
 import os
 import secrets
+import sqlite3
 from contextlib import closing
 from datetime import timedelta
 from functools import wraps
@@ -17,6 +18,8 @@ from flask import Flask, Response, abort, flash, g, redirect, render_template, r
 from app.auth import authenticate_user
 from app.dashboard import ML_LEVELS, PRIORITIES, load_devices, load_scans, ml_counts, priority_counts, readable_time
 from app.exposure_inference import experimental_exposure
+from app.attack_analysis import available_log_dirs, capture_root, import_capture, model_bundle as attack_model_bundle
+from app.recommendations import attack_advice, exposure_advice, catalog
 from app.database import DATA_DIR, get_connection, init_db
 from app.scan_service import save_real_scan
 from app.validation import validate_private_network
@@ -48,6 +51,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         SESSION_COOKIE_SECURE=os.environ.get("FLASK_COOKIE_SECURE") == "1",
         MAX_CONTENT_LENGTH=16 * 1024,
         SCAN_ALLOWED_CIDRS=os.environ.get("SCAN_ALLOWED_CIDRS", "172.28.0.0/24"),
+        LAB_CAPTURE_ROOT=os.environ.get("LAB_CAPTURE_ROOT"),
     )
     if test_config:
         app.config.update(test_config)
@@ -108,7 +112,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         def wrapped(*args, **kwargs):
             if g.user is None:
                 requested_mode = request.args.get("mode")
-                if requested_mode in {"rules", "ml"}:
+                if requested_mode in {"rules", "ml", "attack"}:
                     session["dashboard_mode"] = requested_mode
                 return redirect(url_for("login"))
             return view(*args, **kwargs)
@@ -125,7 +129,7 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     def selected_mode() -> str:
         mode = request.args.get("mode", session.get("dashboard_mode", "rules"))
-        if mode not in {"rules", "ml"}:
+        if mode not in {"rules", "ml", "attack"}:
             abort(404)
         session["dashboard_mode"] = mode
         return mode
@@ -144,12 +148,13 @@ def create_app(test_config: dict | None = None) -> Flask:
         if mode == "ml":
             for device in devices:
                 device["experimental_ml"] = experimental_exposure(scan, device)
+                device["recommendations"] = exposure_advice(device["experimental_ml"])
         return scans, scan, devices
 
     @app.route("/login", methods=["GET", "POST"])
     def login():
         requested_mode = request.args.get("mode")
-        if requested_mode in {"rules", "ml"}:
+        if requested_mode in {"rules", "ml", "attack"}:
             session["dashboard_mode"] = requested_mode
         if g.user is not None:
             return redirect(url_for("dashboard", mode=session.get("dashboard_mode", "rules")))
@@ -178,6 +183,8 @@ def create_app(test_config: dict | None = None) -> Flask:
     @login_required
     def dashboard():
         mode = selected_mode()
+        if mode == "attack":
+            return attack_dashboard()
         scans, scan, devices = selected_scan_data(mode)
         levels = ML_LEVELS if mode == "ml" else PRIORITIES
         for device in devices:
@@ -204,6 +211,71 @@ def create_app(test_config: dict | None = None) -> Flask:
             inventory_only=request.path == "/inventory",
         )
 
+    def selected_capture_data():
+        with closing(get_connection()) as connection:
+            captures = [dict(row) for row in connection.execute(
+                "SELECT * FROM attack_capture ORDER BY capture_id DESC")]
+            requested = request.args.get("capture_id", type=int)
+            capture = next((row for row in captures if row["capture_id"] == requested), None)
+            if requested is not None and capture is None:
+                abort(404)
+            capture = capture or (captures[0] if captures else None)
+            flows = ([dict(row) for row in connection.execute(
+                "SELECT * FROM attack_flow WHERE capture_id = ? ORDER BY flow_id",
+                (capture["capture_id"],))] if capture else [])
+        return captures, capture, flows
+
+    def attack_dashboard():
+        captures, capture, flows = selected_capture_data()
+        for flow in flows:
+            flow["advice"] = attack_advice(flow)
+        selected = request.args.get("flow_id", type=int)
+        detail = next((flow for flow in flows if flow["flow_id"] == selected), None)
+        detail = detail or (flows[0] if flows else None)
+        return render_template(
+            "attack.html", title="Attack analysis", captures=captures, capture=capture,
+            flows=flows, detail=detail, catalog_version=catalog()["version"],
+            evaluation=attack_model_bundle()[1]["per_category"],
+            lab_flow_count=attack_model_bundle()[1]["lab_flow_count"],
+            log_dirs=(available_log_dirs(capture_root(app.config["LAB_CAPTURE_ROOT"]))
+                      if g.user["role"] == "admin" else []),
+        )
+
+    @app.post("/attack/import")
+    @admin_required
+    def attack_import():
+        try:
+            capture_id = import_capture(capture_root(app.config["LAB_CAPTURE_ROOT"]),
+                                        request.form.get("log_dir", ""), g.user["user_id"])
+        except sqlite3.IntegrityError:
+            flash("This capture was already imported, or a connection ID was duplicated.", "error")
+        except (ValueError, OSError, KeyError) as error:
+            flash(f"Capture import rejected: {error}", "error")
+        else:
+            return redirect(url_for("dashboard", mode="attack", capture_id=capture_id))
+        return redirect(url_for("dashboard", mode="attack"))
+
+    def attack_export():
+        _, capture, flows = selected_capture_data()
+        if capture is None:
+            abort(404)
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow(("capture_id", "capture_sha256", "model_version", "uid",
+                         "start_time_utc", "src_ip", "dst_ip", "dst_port", "service",
+                         "attack_category", "evaluation_status", "raw_model_category",
+                         "uncalibrated_class_score", "evaluation_note"))
+        for flow in flows:
+            writer.writerow((capture["capture_id"], capture["capture_sha256"],
+                             capture["model_version"], flow["uid"], flow["start_time_utc"],
+                             flow["src_ip"], flow["dst_ip"], flow["dst_port"], flow["service"],
+                             flow["category"] or "unavailable", flow["evaluation_status"],
+                             flow["raw_category"], flow["class_score"], flow["reason"]))
+        response = Response(output.getvalue(), mimetype="text/csv; charset=utf-8")
+        response.headers["Content-Disposition"] = (
+            f"attachment; filename=capture-{capture['capture_id']}-attack-analysis.csv")
+        return response
+
     @app.get("/history")
     @login_required
     def history():
@@ -223,6 +295,8 @@ def create_app(test_config: dict | None = None) -> Flask:
     @login_required
     def export_csv():
         mode = selected_mode()
+        if mode == "attack":
+            return attack_export()
         _, scan, devices = selected_scan_data(mode)
         if scan is None:
             abort(404)

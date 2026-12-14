@@ -16,6 +16,7 @@
         <a href="{{ url_for('dashboard', mode=dashboard_mode) }}" {% if request.path == '/' %}aria-current="page"{% endif %}>Overview</a>
         <a href="{{ url_for('inventory', mode=dashboard_mode) }}" {% if request.path == '/inventory' %}aria-current="page"{% endif %}>Inventory</a>
         <a href="{{ url_for('history') }}" {% if request.path == '/history' %}aria-current="page"{% endif %}>History</a>
+        <a href="{{ url_for('dashboard', mode='attack') }}" {% if request.args.get('mode') == 'attack' %}aria-current="page"{% endif %}>Attack analysis</a>
         {% if current_user.role == 'admin' %}<a href="{{ url_for('scan_page') }}" {% if request.path == '/scan' %}aria-current="page"{% endif %}>Scan</a>{% endif %}
       </nav>
       <div class="account-actions">

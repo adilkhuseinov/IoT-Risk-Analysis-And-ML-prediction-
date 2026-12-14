@@ -4,7 +4,7 @@
 
 The Ubuntu 26.04 ARM64 VM runs Python, scikit-learn, Flask, and isolated Docker service profiles. Docker containers emulate network services; they are not physical IoT devices or the model-training environment. The saved `exposure_model_v3.joblib` came from 21 human-reviewed scan-14 lab profiles. Its internal leave-one-profile-out result was 15/21 correct (71.4%) with High recall 5/8. This does not estimate accuracy on real devices.
 
-The Flask overview is a **service-exposure assessment prototype**. Choose **Rule priorities** or **Experimental ML exposure** above the selected scan. Each view and CSV contains only its selected result type. The integrated combined-risk drafts remain unsigned and are not shown as final labels.
+The Flask overview has separate **Rule priorities**, **Experimental ML exposure**, and **Attack analysis** views. Each view and CSV contains only its selected result type. Attack analysis uses saved Zeek flows, not the Low/Medium/High exposure scale. The grouped ToN_IoT evaluation currently supports only backdoor, DDoS, DoS, injection, and ransomware; the other categories display Unavailable. A supported category is still not an incident confirmation. The integrated combined-risk drafts remain unsigned and are not shown as final labels.
 
 ## Before presenting
 
@@ -18,9 +18,9 @@ The Flask overview is a **service-exposure assessment prototype**. Choose **Rule
 
 1. Sign in as `admin`. The login page and role badge establish the local access context.
 2. Select **Scan #14**, `172.28.0.0/24`, in the **Rule priorities** view. It has 23 Docker lab host observations.
-3. Inspect `172.28.0.40`: the rule result is High and the service evidence is `23/tcp telnet`. Switch to **Experimental ML exposure** and inspect the same host. Its separate v3 result is High; read the `Seen lab profile; internal experiment` scope note and model version.
+3. Inspect `172.28.0.40`: the rule result is High and the service evidence is `23/tcp telnet`. Switch to **Experimental ML exposure** and inspect the same host. Its separate v3 result is High; read the seven model inputs, uncalibrated class score, decision path feature effects, and evidence-linked advice. These explain a model calculation, not a proven vulnerability.
 4. Inspect `172.28.0.20`: its echo services were excluded from reviewed training, so Experimental ML exposure is **Unavailable** even though a rule result can exist. Changed service signatures and non-lab hosts also abstain.
-5. Export each view's scan-14 CSV. The ML file has `experimental_ml_exposure`, status, version and scope note, with no rule-result columns. The rule file has `rule_priority`, explanation and version, with no ML-result columns. Open History, then sign in as `viewer` if time permits to show read-only access and the 403 scan guard.
+5. Open **Attack analysis**. If a saved Zeek log directory is available, an admin can import it; the capture hash, per-flow evaluation status, and version are recorded. A viewer can inspect but cannot import. Export its separate CSV. Export both scan-14 CSVs: ML has `experimental_ml_exposure`, while rules has `rule_priority`. Open History, then sign in as `viewer` if time permits to show read-only access and the 403 scan guard.
 
 The Docker status fixture and scan-14 saved observations are the dependable fallback. A fresh scan is optional. Only after confirming the target is the isolated `172.28.0.0/24` lab and using interactive sudo, start the Flask process with `sudo ~/Desktop/IoT-Risk/.venv/bin/python -m app.main` and submit that CIDR through the admin scan form. The app's configured allowlist still limits the target. Stop the server with Ctrl+C afterward. Do not present a new scan as a new independent training example.
 

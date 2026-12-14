@@ -1,6 +1,15 @@
 import sqlite3
 
-from app.dashboard import load_devices, load_scans, priority_counts
+from app.dashboard import infer_device_identity, load_devices, load_scans, priority_counts
+
+
+def test_infer_device_identity_for_locally_administered_mac():
+    identity = infer_device_identity({
+        "vendor": "locally administered",
+        "device_type": "Unknown",
+        "services": [{"port": 80, "service_name": "http"}],
+    })
+    assert identity == ("Locally managed device", "Web-connected device")
 
 
 def test_dashboard_counts_one_scan_and_one_host_per_device():

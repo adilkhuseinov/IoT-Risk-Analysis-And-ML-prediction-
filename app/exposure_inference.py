@@ -72,7 +72,8 @@ def model_bundle() -> dict:
 def experimental_exposure(scan: dict, device: dict) -> dict:
     """Return a result only for an unchanged, human-reviewed lab profile."""
     result = {"status": "unavailable", "prediction": None, "model_version": None,
-              "profile_id": None, "reason": "Outside the reviewed Docker lab scan scope."}
+              "profile_id": None, "reason": "Outside the reviewed Docker lab scan scope.",
+              "features": None, "class_score": None, "path_features": []}
     if scan["target_range"] != LAB_RANGE or scan["scan_mode"] != "nmap":
         return result
     profile = reviewed_profiles().get(device["ip_address"])
@@ -93,10 +94,43 @@ def experimental_exposure(scan: dict, device: dict) -> dict:
         prediction = str(bundle["model"].predict(frame)[0]).lower()
         if prediction not in {"low", "medium", "high"}:
             raise ValueError("Unexpected exposure class")
+        explanation = explain_forest(bundle["model"], frame, prediction)
     except (OSError, KeyError, ValueError, ImportError, AttributeError) as error:
         result["reason"] = f"Reviewed v3 model could not be loaded: {error}"
         return result
     result.update(status="available", prediction=prediction,
                   model_version=bundle["model_version"],
-                  reason="Seen lab profile; internal experiment.")
+                  features={column: features[column] for column in bundle["feature_columns"]},
+                  **explanation, reason="Seen lab profile; internal experiment.")
     return result
+
+
+def explain_forest(model, frame, predicted_class: str) -> dict:
+    """Attribute the class score to split steps on each tree's actual path."""
+    import numpy as np
+
+    row = frame.to_numpy()[0]
+    class_index = list(model.classes_).index(predicted_class)
+    contributions = np.zeros(len(frame.columns), dtype=float)
+    baselines = []
+    for estimator in model.estimators_:
+        tree = estimator.tree_
+        node = 0
+        baseline = tree.value[node, 0, class_index]
+        baselines.append(float(baseline))
+        while tree.feature[node] >= 0:
+            index = int(tree.feature[node])
+            child = (tree.children_left[node] if row[index] <= tree.threshold[node]
+                     else tree.children_right[node])
+            contributions[index] += (tree.value[child, 0, class_index]
+                                     - tree.value[node, 0, class_index])
+            node = child
+    baseline = float(np.mean(baselines))
+    contributions /= len(model.estimators_)
+    score = float(model.predict_proba(frame)[0, class_index])
+    if not np.isclose(baseline + contributions.sum(), score, atol=1e-9):
+        raise ValueError("Forest path explanation does not reconstruct class score")
+    ranked = sorted(((name, float(contributions[i])) for i, name in enumerate(frame.columns)
+                     if contributions[i] != 0), key=lambda item: -abs(item[1]))
+    return {"class_score": score, "baseline_score": baseline,
+            "path_features": [{"name": name, "effect": effect} for name, effect in ranked]}

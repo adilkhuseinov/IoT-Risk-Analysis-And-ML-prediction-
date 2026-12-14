@@ -57,6 +57,10 @@ def main():
         assert b"scan-exposure-rf-v3-reviewed" not in rule_response.data
         assert client.get("/inventory?mode=ml&scan_id=14").status_code == 200
         assert client.get("/history").status_code == 200
+        attack_response = client.get("/?mode=attack")
+        assert attack_response.status_code == 200
+        assert b"Attack analysis" in attack_response.data
+        assert (b"Import saved lab capture" in attack_response.data) == (role == "admin")
         assert client.get("/scan").status_code == (200 if role == "admin" else 403)
         ml_csv = client.get("/export.csv?mode=ml&scan_id=14")
         rules_csv = client.get("/export.csv?mode=rules&scan_id=14")

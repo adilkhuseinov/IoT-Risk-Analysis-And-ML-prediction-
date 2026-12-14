@@ -110,6 +110,35 @@ def init_db() -> None:
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (user_id) REFERENCES user_account(user_id)
             );
+
+            CREATE TABLE IF NOT EXISTS attack_capture (
+                capture_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                relative_dir TEXT NOT NULL,
+                capture_sha256 TEXT NOT NULL UNIQUE,
+                model_version TEXT NOT NULL,
+                flow_count INTEGER NOT NULL,
+                imported_by INTEGER NOT NULL,
+                imported_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (imported_by) REFERENCES user_account(user_id)
+            );
+
+            CREATE TABLE IF NOT EXISTS attack_flow (
+                flow_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                capture_id INTEGER NOT NULL,
+                uid TEXT NOT NULL,
+                start_time_utc TEXT NOT NULL,
+                src_ip TEXT NOT NULL,
+                dst_ip TEXT NOT NULL,
+                dst_port INTEGER NOT NULL,
+                service TEXT NOT NULL,
+                raw_category TEXT NOT NULL,
+                category TEXT,
+                evaluation_status TEXT NOT NULL CHECK (evaluation_status IN ('supported', 'unavailable')),
+                class_score REAL NOT NULL,
+                reason TEXT NOT NULL,
+                UNIQUE (capture_id, uid),
+                FOREIGN KEY (capture_id) REFERENCES attack_capture(capture_id) ON DELETE CASCADE
+            );
             """
         )
 

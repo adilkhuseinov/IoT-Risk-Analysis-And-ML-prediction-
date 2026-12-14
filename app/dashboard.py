@@ -10,6 +10,49 @@ PRIORITIES = ("high", "medium", "unknown", "low")
 ML_LEVELS = ("high", "medium", "unavailable", "low")
 
 
+UNKNOWN_IDENTITIES = {"", "unknown", "unknown vendor", "unknown device type",
+                      "locally administered"}
+
+
+def infer_device_identity(device: dict) -> tuple[str, str]:
+    vendor = (device.get("vendor") or "").strip()
+    if vendor.lower() not in UNKNOWN_IDENTITIES:
+        display_vendor = vendor
+    else:
+        display_vendor = "Locally managed device"
+
+    device_type = (device.get("device_type") or "").strip()
+    if device_type.lower() not in UNKNOWN_IDENTITIES:
+        display_device_type = device_type
+        return display_vendor, display_device_type
+
+    services = {str(service.get("service_name") or "").lower()
+                for service in device.get("services", [])}
+    ports = {int(service["port"]) for service in device.get("services", [])
+             if service.get("port") is not None}
+
+    if services & {"mqtt", "mqtts"} or ports & {1883, 8883}:
+        display_device_type = "MQTT IoT device"
+    elif services & {"rtsp"} or ports & {554}:
+        display_device_type = "IP camera or media device"
+    elif services & {"modbus"} or ports & {502}:
+        display_device_type = "Industrial control device"
+    elif services & {"http", "https", "ssl/http"} or ports & {80, 443, 8080, 8443}:
+        display_device_type = "Web-connected device"
+    elif services & {"ssh"} or ports & {22}:
+        display_device_type = "Remote-access host"
+    elif services & {"snmp"} or ports & {161}:
+        display_device_type = "Managed network device"
+    elif services & {"telnet", "ftp"} or ports & {21, 23}:
+        display_device_type = "Legacy network device"
+    elif services or ports:
+        display_device_type = "Network host"
+    else:
+        display_device_type = "Unidentified device"
+
+    return display_vendor, display_device_type
+
+
 def load_scans(connection) -> list[dict]:
     rows = connection.execute(
         """
@@ -67,6 +110,9 @@ def load_devices(connection, scan_id: int, mode: str = "rules") -> list[dict]:
             "WHERE device_id = ? ORDER BY port, protocol, service_name",
             (device["device_id"],),
         )]
+        device["display_vendor"], device["display_device_type"] = (
+            infer_device_identity(device)
+        )
     return devices
 
 

@@ -11,6 +11,7 @@
 <nav class="assessment-switch" aria-label="Assessment method">
   <a href="{{ url_for('dashboard', mode='rules', scan_id=scan.scan_id) if scan else url_for('dashboard', mode='rules') }}" {% if mode == 'rules' %}aria-current="page"{% endif %}>Rule priorities</a>
   <a href="{{ url_for('dashboard', mode='ml', scan_id=scan.scan_id) if scan else url_for('dashboard', mode='ml') }}" {% if mode == 'ml' %}aria-current="page"{% endif %}>Experimental ML exposure</a>
+  <a href="{{ url_for('dashboard', mode='attack') }}">Attack analysis</a>
 </nav>
 
 {% if not scan %}
@@ -63,7 +64,7 @@
                 <td class="mono">{{ device.ip_address }}</td>
                 <td><span class="priority priority-{{ device.view_level }}">{{ device.view_level|title }}</span></td>
                 <td>{{ device.service_count }}</td>
-                <td>{{ device.vendor or 'Unknown' }}</td>
+                <td>{{ device.display_vendor }}</td>
                 <td><a href="{{ url_for('dashboard', scan_id=scan.scan_id, mode=mode, priority=priority, device_id=device.device_id) }}#detail">Inspect</a></td>
               </tr>
             {% endfor %}
@@ -80,15 +81,23 @@
     <dl class="detail-grid">
       {% if mode == 'ml' %}
       <div><dt>Experimental ML exposure</dt><dd>{{ detail.view_level|title }}{% if detail.experimental_ml.status == 'available' %} · {{ detail.experimental_ml.model_version }}{% endif %}</dd></div>
-      <div><dt>ML scope</dt><dd>{{ detail.experimental_ml.reason }}{% if detail.experimental_ml.status == 'available' %} Profile {{ detail.experimental_ml.profile_id }}. This is an internal experiment, not a real-device accuracy estimate.{% endif %}</dd></div>
+      {% if detail.experimental_ml.status == 'available' %}
+      <div><dt>Observed model inputs</dt><dd>{% for name, value in detail.experimental_ml.features.items() %}<span class="mono">{{ name }}={{ value }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</dd></div>
+      <div><dt>Class score</dt><dd>{{ '%.3f'|format(detail.experimental_ml.class_score) }} for {{ detail.view_level }}. Mean tree root score {{ '%.3f'|format(detail.experimental_ml.baseline_score) }} plus the path effects below equals this score.</dd></div>
+      <div><dt>Strongest decision path features</dt><dd>{% for feature in detail.experimental_ml.path_features[:5] %}<span class="mono">{{ feature.name }} {{ '%+.3f'|format(feature.effect) }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</dd></div>
+      {% endif %}
       {% else %}
       <div><dt>Rule explanation</dt><dd>{{ detail.explanation or 'No rule explanation was saved for this host.' }}</dd></div>
       <div><dt>Rule version</dt><dd>{{ detail.rule_version or 'Unavailable' }}</dd></div>
       {% endif %}
       <div><dt>Observed services</dt><dd>{{ detail.service_summary or 'None recorded' }}</dd></div>
-      <div><dt>Identification</dt><dd>{{ detail.vendor or 'Unknown vendor' }} · {{ detail.device_type or 'Unknown device type' }}</dd></div>
+      <div><dt>Identification</dt><dd>{{ detail.display_vendor }} · {{ detail.display_device_type }}</dd></div>
     </dl>
     <p class="detail-note">Vendor and device type are identification hints. This record does not verify a physical asset role.</p>
+    {% if mode == 'ml' %}
+    <p class="detail-note">These values explain the model's calculation. They do not prove a vulnerability or establish accuracy on real devices.</p>
+    {% if detail.recommendations %}<h3>Advice based on observed services</h3><ul>{% for advice in detail.recommendations %}<li>{{ advice.message }} <small>Evidence: {{ advice.evidence }} · {{ advice.catalog_version }} · <a href="{{ advice.source }}">Reviewed guidance</a></small></li>{% endfor %}</ul>{% endif %}
+    {% endif %}
   </section>
   {% endif %}
 {% endif %}
