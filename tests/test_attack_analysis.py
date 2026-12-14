@@ -4,6 +4,7 @@ import json
 import sqlite3
 
 import pytest
+from pathlib import Path
 
 import app.attack_analysis as attack_analysis
 from app import database
@@ -112,6 +113,18 @@ def test_incompatible_categorical_input_abstains():
     results, _ = infer_rows([row])
     assert results[0]["status"] == "unavailable"
     assert results[0]["category"] is None
+
+
+def test_attack_detail_uses_class_score_label():
+    for template_path in (
+        Path("app/templates/dashboard.html"),
+        Path("app/templates/attack.html"),
+    ):
+        template = template_path.read_text(encoding="utf-8")
+        assert "<dt>Class score</dt>" in template
+        assert "Uncalibrated class score" not in template
+    dashboard = Path("app/templates/dashboard.html").read_text(encoding="utf-8")
+    assert "<dt>ML scope</dt>" not in dashboard
 
 
 def test_support_gates_and_nine_family_catalog():
