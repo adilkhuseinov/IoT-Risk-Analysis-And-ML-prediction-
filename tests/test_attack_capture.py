@@ -1,5 +1,6 @@
 import importlib.util
 import csv
+import hashlib
 import json
 import tempfile
 from pathlib import Path
@@ -41,17 +42,34 @@ def test_attack_capture_audit_requires_two_sources_and_50_rows():
 
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory)
-        (output / "manifest.json").write_text(json.dumps({
-            "intent": "authorised lab XSS validation",
-            "category": "xss",
-        }), encoding="utf-8")
+        (output / "zeek").mkdir()
+        (output / "capture.pcap").write_bytes(b"pcap" * 10)
+        manifest = {
+            "intent": "authorised lab XSS validation", "category": "xss",
+            "source_ips": ["172.28.0.240", "172.28.0.241"],
+            "target_ips": ["172.28.0.90"],
+            "operations": [{} for _ in range(50)],
+            "pcap_sha256": hashlib.sha256((output / "capture.pcap").read_bytes()).hexdigest(),
+            "tcpdump_stderr": "50 packets captured\n0 packets dropped by kernel",
+        }
+        (output / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
         with (output / "ton_features_with_times.csv").open(
             "w", newline="", encoding="utf-8"
         ) as target:
-            writer = csv.DictWriter(target, fieldnames=["src_ip"])
+            writer = csv.DictWriter(target, fieldnames=["uid", "src_ip"])
             writer.writeheader()
             for index in range(50):
-                writer.writerow({"src_ip": "172.28.0.240" if index % 2 else "172.28.0.241"})
+                writer.writerow({"uid": f"u{index}", "src_ip":
+                                 "172.28.0.240" if index % 2 else "172.28.0.241"})
+        with (output / "zeek/conn.log").open("w", encoding="utf-8") as conn, \
+                (output / "zeek/http.log").open("w", encoding="utf-8") as http:
+            for index in range(50):
+                row = {"uid": f"u{index}", "id.orig_h":
+                       "172.28.0.240" if index % 2 else "172.28.0.241",
+                       "id.resp_h": "172.28.0.90"}
+                conn.write(json.dumps(row) + "\n")
+                http.write(json.dumps(row | {"method": "GET", "status_code": 200,
+                                             "uri": "/?q=<script>"}) + "\n")
 
         result = module.audit_capture(output)
         assert result["passed"] is True

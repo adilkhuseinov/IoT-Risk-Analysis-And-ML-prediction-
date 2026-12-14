@@ -44,3 +44,10 @@ def test_uncertain_device_is_unknown():
     result = assess_device(device, [])
 
     assert result["risk_level"] == "unknown"
+
+
+def test_no_service_evidence_is_unknown_even_without_identity_score():
+    result = assess_device({"identity_confidence": None}, [])
+    assert result["risk_level"] == "unknown"
+    assert result["rule_version"] == "rules-v2"
+    assert "No service evidence" in result["explanation"]

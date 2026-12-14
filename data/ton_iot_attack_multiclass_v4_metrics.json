@@ -1,6 +1,7 @@
 {
-  "model_version": "ton-iot-attack-rf-depth15-v3",
+  "model_version": "ton-iot-attack-rf-v4-source-only",
   "confidence_threshold": 0.65,
+  "dataset": "data/external/ton_iot/Train_Test_Network_dataset/train_test_network.csv",
   "dataset_sha256": "26ddc513552de36de6428b2e578efaed2b57504c716dfba847cc0109a64e1974",
   "feature_columns": [
     "src_port",
@@ -38,8 +39,18 @@
     "scanning",
     "xss"
   ],
-  "split": "disjoint source IP groups with independent lab validation",
-  "training_rows": 165816,
+  "training_config": {
+    "n_estimators": 300,
+    "max_depth": 15,
+    "min_samples_leaf": 2,
+    "class_weight": "balanced_subsample",
+    "random_state": 42,
+    "n_jobs": -1
+  },
+  "split_seed": 42,
+  "split_candidates": 100,
+  "split": "disjoint source IP groups, selected by class coverage before fitting",
+  "training_rows": 165461,
   "held_out_rows": 45582,
   "training_sources": [
     "13.55.50.68",
@@ -109,36 +120,49 @@
     "scenario_industrial_baseline_20261209/zeek-industrial_operator/ton_features_with_times.csv",
     "scenario_industrial_baseline_20261209/zeek-industrial_telemetry/ton_features_with_times.csv"
   ],
+  "lab_capture_sha256": {
+    "zeek-benign-web-mix-v2/ton_features_with_times.csv": "4e6f3a5adef55302585952e4f3a1aef0db39c1a6fc03f166aff4be1e6d1c61cd",
+    "window-benign-validation-20261208/ton_features_with_times.csv": "9fe18b6efdbbd00d419c4579dc0e1167274336312e1266ba6cd6d61e90e6493e",
+    "window-broad-benign-20261208/ton_features_with_times.csv": "dd71385ca000e472a983bbdd5ae6f25582d810de3526fcd0b816856d81e3f7b7",
+    "window-broad-benign-scan14/ton_features_with_times.csv": "071a139e75444779d419eaac3a8b30d5ae38f185ccdc1df6a344c24c7d4f623e",
+    "zeek-authorized-nmap-20261208-v2/ton_features_with_times.csv": "d218c4784a845dbde13fac6017545ab0bae9311895f45b997c925cf3b395119c",
+    "scenario_home_baseline_20261209/zeek-home_maintenance/ton_features_with_times.csv": "b747a09e63be501d5245417dceed2c978f733a0b5b831f1e37cb053e15159a78",
+    "scenario_home_baseline_20261209/zeek-home_resident/ton_features_with_times.csv": "93b8cb1b377c01773f50051e84cc5ca47ba9639f64891acaa3ab4c810592b45d",
+    "scenario_home_baseline_20261209/zeek-home_telemetry/ton_features_with_times.csv": "80edbb3f4103d372193e464be858bbfb4545e7afa8018e6e977e183453114d38",
+    "scenario_industrial_baseline_20261209/zeek-industrial_maintenance/ton_features_with_times.csv": "9f918d916849fa89b502360059e2ca48cfd41e9ceaf2f3f7e68c178d848bf425",
+    "scenario_industrial_baseline_20261209/zeek-industrial_operator/ton_features_with_times.csv": "ce999dc3d369e9e0a4c15c327a126ec290ad27fe7373b8778430efdb89612266",
+    "scenario_industrial_baseline_20261209/zeek-industrial_telemetry/ton_features_with_times.csv": "0593baef12801ac819c360855d8c168c3fc0aefd06bf33bfb854515b615d750c"
+  },
   "lab_flow_count": 427,
   "lab_flags_by_capture": {
     "zeek-benign-web-mix-v2/ton_features_with_times.csv": {
-      "normal": 26,
+      "normal": 5,
       "backdoor": 0,
       "ddos": 0,
       "dos": 0,
       "injection": 0,
       "mitm": 0,
-      "password": 0,
+      "password": 10,
       "ransomware": 0,
       "scanning": 0,
       "xss": 0,
-      "abstain": 10
+      "abstain": 21
     },
     "window-benign-validation-20261208/ton_features_with_times.csv": {
-      "normal": 19,
+      "normal": 5,
       "backdoor": 0,
       "ddos": 0,
       "dos": 0,
       "injection": 0,
       "mitm": 0,
-      "password": 0,
+      "password": 2,
       "ransomware": 0,
       "scanning": 0,
       "xss": 0,
-      "abstain": 2
+      "abstain": 14
     },
     "window-broad-benign-20261208/ton_features_with_times.csv": {
-      "normal": 27,
+      "normal": 6,
       "backdoor": 0,
       "ddos": 0,
       "dos": 0,
@@ -148,10 +172,10 @@
       "ransomware": 0,
       "scanning": 0,
       "xss": 0,
-      "abstain": 0
+      "abstain": 21
     },
     "window-broad-benign-scan14/ton_features_with_times.csv": {
-      "normal": 27,
+      "normal": 5,
       "backdoor": 0,
       "ddos": 0,
       "dos": 0,
@@ -161,7 +185,7 @@
       "ransomware": 0,
       "scanning": 0,
       "xss": 0,
-      "abstain": 0
+      "abstain": 22
     },
     "zeek-authorized-nmap-20261208-v2/ton_features_with_times.csv": {
       "normal": 0,
@@ -172,178 +196,187 @@
       "mitm": 0,
       "password": 0,
       "ransomware": 0,
-      "scanning": 15,
+      "scanning": 13,
       "xss": 0,
-      "abstain": 6
+      "abstain": 8
     },
     "scenario_home_baseline_20261209/zeek-home_maintenance/ton_features_with_times.csv": {
-      "normal": 10,
+      "normal": 2,
       "backdoor": 0,
       "ddos": 0,
       "dos": 0,
-      "injection": 0,
+      "injection": 1,
       "mitm": 0,
-      "password": 1,
+      "password": 13,
       "ransomware": 0,
-      "scanning": 7,
+      "scanning": 0,
       "xss": 0,
-      "abstain": 30
+      "abstain": 32
     },
     "scenario_home_baseline_20261209/zeek-home_resident/ton_features_with_times.csv": {
-      "normal": 18,
+      "normal": 0,
       "backdoor": 0,
       "ddos": 0,
       "dos": 0,
       "injection": 0,
       "mitm": 0,
-      "password": 5,
+      "password": 24,
       "ransomware": 0,
-      "scanning": 11,
+      "scanning": 0,
       "xss": 0,
-      "abstain": 23
+      "abstain": 33
     },
     "scenario_home_baseline_20261209/zeek-home_telemetry/ton_features_with_times.csv": {
-      "normal": 12,
+      "normal": 6,
       "backdoor": 0,
       "ddos": 0,
       "dos": 0,
       "injection": 0,
       "mitm": 0,
-      "password": 5,
+      "password": 18,
       "ransomware": 0,
-      "scanning": 5,
+      "scanning": 0,
       "xss": 0,
-      "abstain": 16
+      "abstain": 14
     },
     "scenario_industrial_baseline_20261209/zeek-industrial_maintenance/ton_features_with_times.csv": {
-      "normal": 14,
+      "normal": 4,
       "backdoor": 0,
       "ddos": 0,
       "dos": 0,
       "injection": 0,
       "mitm": 0,
-      "password": 5,
+      "password": 20,
       "ransomware": 0,
-      "scanning": 10,
+      "scanning": 0,
       "xss": 0,
-      "abstain": 28
+      "abstain": 33
     },
     "scenario_industrial_baseline_20261209/zeek-industrial_operator/ton_features_with_times.csv": {
-      "normal": 17,
+      "normal": 0,
       "backdoor": 0,
       "ddos": 0,
       "dos": 0,
       "injection": 0,
       "mitm": 0,
-      "password": 5,
+      "password": 24,
       "ransomware": 0,
-      "scanning": 11,
+      "scanning": 0,
       "xss": 0,
-      "abstain": 24
+      "abstain": 33
     },
     "scenario_industrial_baseline_20261209/zeek-industrial_telemetry/ton_features_with_times.csv": {
-      "normal": 12,
+      "normal": 3,
       "backdoor": 0,
       "ddos": 0,
       "dos": 0,
       "injection": 0,
       "mitm": 0,
-      "password": 3,
+      "password": 17,
       "ransomware": 0,
-      "scanning": 7,
+      "scanning": 0,
       "xss": 0,
-      "abstain": 16
+      "abstain": 18
     }
   },
   "per_category": {
     "normal": {
       "training_source_groups": 30,
       "held_out_flows": 5773,
-      "precision": 0.9873083024854574,
-      "recall": 0.970206131993764,
-      "f1": 0.9786825091735104,
-      "benign_lab_flags": 182,
-      "benign_lab_false_flag_rate": 0.4262295081967213,
+      "precision": 0.9963787796487417,
+      "recall": 0.9532305560367227,
+      "f1": 0.9743271954674221,
+      "benign_lab_flags": 391,
+      "benign_lab_false_flag_rate": 0.9156908665105387,
+      "max_benign_capture_false_flag_rate": 1.0,
       "supported": false
     },
     "backdoor": {
       "training_source_groups": 2,
       "held_out_flows": 93,
-      "precision": 0.9777777777777777,
-      "recall": 0.946236559139785,
-      "f1": 0.9617486338797814,
+      "precision": 1.0,
+      "recall": 0.8602150537634409,
+      "f1": 0.9248554913294798,
       "benign_lab_flags": 0,
       "benign_lab_false_flag_rate": 0.0,
+      "max_benign_capture_false_flag_rate": 0.0,
       "supported": true
     },
     "ddos": {
       "training_source_groups": 2,
       "held_out_flows": 3330,
-      "precision": 0.9678537661519067,
-      "recall": 0.9222222222222223,
-      "f1": 0.9444871597724127,
+      "precision": 0.9804673875130798,
+      "recall": 0.8441441441441442,
+      "f1": 0.9072131676617718,
       "benign_lab_flags": 0,
       "benign_lab_false_flag_rate": 0.0,
+      "max_benign_capture_false_flag_rate": 0.0,
       "supported": true
     },
     "dos": {
       "training_source_groups": 2,
       "held_out_flows": 622,
-      "precision": 0.9327586206896552,
-      "recall": 0.8697749196141479,
-      "f1": 0.9001663893510815,
+      "precision": 0.9961315280464217,
+      "recall": 0.8279742765273312,
+      "f1": 0.9043020193151887,
       "benign_lab_flags": 0,
       "benign_lab_false_flag_rate": 0.0,
+      "max_benign_capture_false_flag_rate": 0.0,
       "supported": true
     },
     "injection": {
       "training_source_groups": 2,
       "held_out_flows": 12147,
-      "precision": 0.9875368421052632,
-      "recall": 0.9654235613731785,
-      "f1": 0.9763550079094163,
-      "benign_lab_flags": 0,
-      "benign_lab_false_flag_rate": 0.0,
+      "precision": 0.9963506820748979,
+      "recall": 0.9440190993660986,
+      "f1": 0.9694792018938113,
+      "benign_lab_flags": 1,
+      "benign_lab_false_flag_rate": 0.00234192037470726,
+      "max_benign_capture_false_flag_rate": 0.020833333333333332,
       "supported": true
     },
     "mitm": {
       "training_source_groups": 5,
       "held_out_flows": 510,
-      "precision": 0.6055944055944056,
-      "recall": 0.8490196078431372,
-      "f1": 0.7069387755102041,
+      "precision": 0.6635338345864662,
+      "recall": 0.692156862745098,
+      "f1": 0.6775431861804223,
       "benign_lab_flags": 0,
       "benign_lab_false_flag_rate": 0.0,
+      "max_benign_capture_false_flag_rate": 0.0,
       "supported": false
     },
     "password": {
       "training_source_groups": 1,
       "held_out_flows": 10270,
-      "precision": 0.9999009606813906,
-      "recall": 0.9830574488802337,
-      "f1": 0.9914076692689154,
-      "benign_lab_flags": 24,
-      "benign_lab_false_flag_rate": 0.05620608899297424,
+      "precision": 1.0,
+      "recall": 0.9827653359298929,
+      "f1": 0.9913077640819132,
+      "benign_lab_flags": 128,
+      "benign_lab_false_flag_rate": 0.2997658079625293,
+      "max_benign_capture_false_flag_rate": 0.47368421052631576,
       "supported": false
     },
     "ransomware": {
       "training_source_groups": 4,
       "held_out_flows": 9346,
-      "precision": 0.991723259762309,
-      "recall": 1.0,
-      "f1": 0.9958444326052212,
+      "precision": 0.9972251867662754,
+      "recall": 0.9997860047078965,
+      "f1": 0.9985039538362898,
       "benign_lab_flags": 0,
       "benign_lab_false_flag_rate": 0.0,
+      "max_benign_capture_false_flag_rate": 0.0,
       "supported": true
     },
     "scanning": {
       "training_source_groups": 2,
       "held_out_flows": 3491,
-      "precision": 0.9621848739495799,
-      "recall": 0.9839587510741907,
-      "f1": 0.97295000708115,
-      "benign_lab_flags": 66,
-      "benign_lab_false_flag_rate": 0.15456674473067916,
+      "precision": 0.9744985673352435,
+      "recall": 0.9742194213692352,
+      "f1": 0.9743589743589743,
+      "benign_lab_flags": 13,
+      "benign_lab_false_flag_rate": 0.03044496487119438,
+      "max_benign_capture_false_flag_rate": 0.6190476190476191,
       "supported": false
     },
     "xss": {
@@ -354,9 +387,20 @@
       "f1": 0.0,
       "benign_lab_flags": 0,
       "benign_lab_false_flag_rate": 0.0,
+      "max_benign_capture_false_flag_rate": 0.0,
       "supported": false
     }
   },
-  "limitations": "Source groups are limited and lab captures are small and authorised. Supported remains an internal evaluation gate, not incident confirmation or real-device accuracy.",
-  "artifact_sha256": "b8b0a9c208306161fcc2645aa28b6b1bcb04c54dc5f80d6b20609638f896c143"
+  "support_rules": {
+    "min_training_source_groups": 2,
+    "min_held_out_flows": 50,
+    "min_precision": 0.7,
+    "min_recall": 0.7,
+    "max_benign_lab_false_flag_rate": 0.05,
+    "max_single_capture_false_flag_rate": 0.05
+  },
+  "scikit_learn_version": "1.9.1",
+  "training_script_sha256": "1d07a5ed9404b59c460f08efc1871f89bbf461fff2c34ab7ddac74af032eb5a8",
+  "limitations": "Internal source-grouped and lab checks only. Lab captures are evaluation-only and may share scenarios. A supported result does not confirm an incident or real-device performance.",
+  "artifact_sha256": "acd0adc0ee7766a48e374721cdeb98e5c80ca12536fefab7035bac8402ba096e"
 }

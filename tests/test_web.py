@@ -23,7 +23,7 @@ def test_login_role_guard_csrf_and_scan_scope(tmp_path, monkeypatch):
     assert response.status_code == 302
     assert client.get("/").status_code == 200
     assert client.get("/scan").status_code == 403
-    assert client.get("/export.csv").status_code == 404
+    assert client.get("/export.csv").status_code == 405
 
     with client.session_transaction() as session:
         token = session["csrf_token"]

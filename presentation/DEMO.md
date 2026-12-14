@@ -4,7 +4,7 @@
 
 The Ubuntu 26.04 ARM64 VM runs Python, scikit-learn, Flask, and isolated Docker service profiles. Docker containers emulate network services; they are not physical IoT devices or the model-training environment. The saved `exposure_model_v3.joblib` came from 21 human-reviewed scan-14 lab profiles. Its internal leave-one-profile-out result was 15/21 correct (71.4%) with High recall 5/8. This does not estimate accuracy on real devices.
 
-The Flask overview has separate **Rule priorities**, **Experimental ML exposure**, and **Attack analysis** views. Each view and CSV contains only its selected result type. Attack analysis uses saved Zeek flows, not the Low/Medium/High exposure scale. The grouped ToN_IoT evaluation currently supports only backdoor, DDoS, DoS, injection, and ransomware; the other categories display Unavailable. A supported category is still not an incident confirmation. The integrated combined-risk drafts remain unsigned and are not shown as final labels.
+The Flask overview has separate **Rule priorities**, **Experimental ML exposure**, and **Attack analysis** views. Each view and CSV contains only its selected result type. Attack analysis uses saved Zeek flows, not the Low/Medium/High exposure scale. The reproducible source-only ToN_IoT v4 evaluation currently supports only backdoor, DDoS, DoS, injection, and ransomware; the other categories display Unavailable. A raw class score below 0.65 also abstains. A supported category is still not an incident confirmation. The integrated combined-risk drafts remain unsigned and are not shown as final labels.
 
 ## Before presenting
 

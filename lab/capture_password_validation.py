@@ -12,6 +12,8 @@ import subprocess
 import time
 from pathlib import Path
 
+from app.attack_analysis import capture_root
+
 
 ROOT = Path(__file__).resolve().parent.parent
 NETWORK = "iot-lab"
@@ -34,6 +36,13 @@ def docker(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
 def bridge_name() -> str:
     result = docker("network", "inspect", NETWORK)
     network = json.loads(result.stdout)[0]
+    if (network.get("Name") != NETWORK or network.get("Driver") != "bridge"
+            or network.get("IPAM", {}).get("Config", [{}])[0].get("Subnet") != "172.28.0.0/24"):
+        raise RuntimeError("Unexpected lab network scope")
+    occupied = {entry.get("IPv4Address", "").split("/")[0]
+                for entry in network.get("Containers", {}).values()}
+    if not set(TARGETS) <= occupied or set(SOURCE_IPS) & occupied:
+        raise RuntimeError("Lab targets are absent or validation source IPs are occupied")
     bridge = network.get("Id")
     output = subprocess.run(
         ["ip", "-o", "link", "show"],
@@ -67,8 +76,8 @@ def capture(output: Path, repetitions: int) -> dict:
     for target in TARGETS:
         ipaddress.ip_address(target)
 
-    output.mkdir()
     bridge = bridge_name()
+    output.mkdir()
     tcpdump_filter = "tcp and (" + " or ".join(
         f"host {target}" for target in TARGETS
     ) + ")"
@@ -84,46 +93,40 @@ def capture(output: Path, repetitions: int) -> dict:
         raise RuntimeError(tcpdump.stderr.read().strip() or "tcpdump failed")
 
     operations = []
-    for index, source_ip in enumerate(SOURCE_IPS):
-        client = f"iot-password-validation-{index}"
-        docker("run", "--rm", "-d", "--name", client, "--network", NETWORK,
-               "--ip", source_ip, "alpine:3.20", "sleep", "600")
-        try:
-            docker("exec", client, "apk", "add", "--no-cache", "openssh-client")
-            docker("exec", client, "sh", "-c",
-                   "printf '#!/bin/sh\\nprintf lab-invalid-password\\\\n' "
-                   "> /tmp/askpass && chmod 700 /tmp/askpass")
-            for target in TARGETS:
-                for _ in range(repetitions):
-                    result = docker(
-                        "exec", client,
-                        "env",
-                        "SSH_ASKPASS=/tmp/askpass",
-                        "SSH_ASKPASS_REQUIRE=force",
-                        "setsid",
-                        "ssh",
-                        "-o", "StrictHostKeyChecking=no",
-                        "-o", "UserKnownHostsFile=/dev/null",
-                        "-o", "PreferredAuthentications=password,keyboard-interactive",
-                        "-o", "PubkeyAuthentication=no",
-                        "-o", "ConnectTimeout=3",
-                        "-o", "NumberOfPasswordPrompts=1",
-                        "lab-validation@%s" % target,
-                        "exit",
-                        check=False,
-                    )
-                    operations.append({
-                        "source_ip": source_ip,
-                        "target_ip": target,
-                        "exit_code": result.returncode,
-                        "auth_method": "password",
-                    })
-        finally:
-            docker("rm", "-f", client, check=False)
-
-    time.sleep(2)
-    tcpdump.terminate()
-    _, stderr = tcpdump.communicate(timeout=10)
+    try:
+        for index, source_ip in enumerate(SOURCE_IPS):
+            client = f"iot-password-validation-{index}"
+            docker("run", "--rm", "-d", "--name", client, "--network", NETWORK,
+                   "--ip", source_ip, "alpine:3.20", "sleep", "600")
+            try:
+                docker("exec", client, "apk", "add", "--no-cache", "openssh-client")
+                docker("exec", client, "sh", "-c",
+                       "printf '#!/bin/sh\\nprintf lab-invalid-password\\\\n' "
+                       "> /tmp/askpass && chmod 700 /tmp/askpass")
+                for target in TARGETS:
+                    for _ in range(repetitions):
+                        result = docker(
+                            "exec", client, "env", "SSH_ASKPASS=/tmp/askpass",
+                            "SSH_ASKPASS_REQUIRE=force", "setsid", "ssh",
+                            "-o", "StrictHostKeyChecking=no",
+                            "-o", "UserKnownHostsFile=/dev/null",
+                            "-o", "PreferredAuthentications=password,keyboard-interactive",
+                            "-o", "PubkeyAuthentication=no",
+                            "-o", "ConnectTimeout=3",
+                            "-o", "NumberOfPasswordPrompts=1",
+                            "lab-validation@%s" % target, "exit", check=False,
+                        )
+                        operations.append({
+                            "source_ip": source_ip, "target_ip": target,
+                            "launcher_exit_code": result.returncode,
+                            "auth_method": "password",
+                        })
+            finally:
+                docker("rm", "-f", client, check=False)
+        time.sleep(2)
+    finally:
+        tcpdump.terminate()
+        _, stderr = tcpdump.communicate(timeout=10)
     if (output / "capture.pcap").stat().st_size <= 24:
         raise RuntimeError("Capture contains no packets")
 
@@ -134,7 +137,9 @@ def capture(output: Path, repetitions: int) -> dict:
         "source_ips": list(SOURCE_IPS),
         "target_ips": list(TARGETS),
         "operations": operations,
+        "launcher_exit_code_note": "setsid status is not authentication outcome; inspect Zeek ssh.log auth_success",
         "pcap_sha256": sha256(output / "capture.pcap"),
+        "tcpdump_stderr": stderr.strip(),
     }
     (output / "manifest.json").write_text(
         json.dumps(manifest, indent=2),
@@ -150,7 +155,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.repetitions < 1 or args.repetitions > 100:
         parser.error("--repetitions must be between 1 and 100")
-    output = ROOT / "data" / "external" / "lab-captures" / args.name
+    output = capture_root() / args.name
     if output.exists():
         parser.error(f"Capture output already exists: {output}")
     manifest = capture(output, args.repetitions)

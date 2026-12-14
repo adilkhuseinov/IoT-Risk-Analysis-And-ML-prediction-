@@ -1,4 +1,4 @@
-"""Bounded inference for reviewed Docker lab service profiles only."""
+"""Experimental service-exposure inference with explicit evidence boundaries."""
 
 from __future__ import annotations
 
@@ -17,9 +17,10 @@ from app.features import extract_features
 
 ROOT = Path(__file__).resolve().parent.parent
 REVIEW = ROOT / "data/exposure_review_scan_14_working.csv"
-METRICS = ROOT / "data/exposure_model_v3_metrics.json"
-ARTIFACT = ROOT / "data/exposure_model_v3.joblib"
+METRICS = ROOT / "data/exposure_model_v4_metrics.json"
+ARTIFACT = ROOT / "data/exposure_model_v4.joblib"
 LAB_RANGE = "172.28.0.0/24"
+SUPPORTED_SERVICES = frozenset({"telnet", "ftp", "http", "https", "mqtts", "ssh"})
 
 
 def service_signature(services: list[dict]) -> tuple[tuple[int, str, str], ...]:
@@ -52,6 +53,15 @@ def reviewed_profiles() -> dict[str, tuple[str, tuple[tuple[int, str, str], ...]
 
 
 @lru_cache(maxsize=1)
+def excluded_profiles() -> dict[str, tuple[tuple[int, str, str], ...]]:
+    with REVIEW.open(newline="", encoding="utf-8") as handle:
+        return {
+            row["ip_address"]: reviewed_signature(row["observed_services"])
+            for row in csv.DictReader(handle) if not row["risk_level"]
+        }
+
+
+@lru_cache(maxsize=1)
 def model_bundle() -> dict:
     metrics = json.loads(METRICS.read_text(encoding="utf-8"))
     bundle = joblib.load(ARTIFACT)
@@ -59,34 +69,49 @@ def model_bundle() -> dict:
     if (metrics["status"] != "human_review_complete"
             or hashlib.sha256(REVIEW.read_bytes()).hexdigest() != metrics["source_sha256"]
             or bundle["review_status"] != "human_review_complete"
-            or bundle["model_version"] != "scan-exposure-rf-v3-reviewed"
+            or bundle["model_version"] != "scan-exposure-rf-v4-reviewed"
             or bundle["training_scan_id"] != 14
             or bundle["human_reviewed_profiles"] != 21
             or columns != metrics["feature_columns"]
             or list(bundle["model"].feature_names_in_) != columns
             or sklearn.__version__ != metrics["scikit_learn_version"]):
-        raise ValueError("Reviewed v3 artifact, schema, or scikit-learn version mismatch")
+        raise ValueError("Reviewed v4 artifact, schema, or scikit-learn version mismatch")
     return bundle
 
 
 def experimental_exposure(scan: dict, device: dict) -> dict:
-    """Return a result only for an unchanged, human-reviewed lab profile."""
+    """Classify supported service evidence, identifying unvalidated estimates."""
     result = {"status": "unavailable", "prediction": None, "model_version": None,
-              "profile_id": None, "reason": "Outside the reviewed Docker lab scan scope.",
+              "profile_id": None, "reason": "No usable service evidence was recorded.",
               "features": None, "class_score": None, "path_features": []}
-    if scan["target_range"] != LAB_RANGE or scan["scan_mode"] != "nmap":
+    services = device.get("services") or []
+    if not services:
         return result
-    profile = reviewed_profiles().get(device["ip_address"])
-    if profile is None:
-        result["reason"] = "Profile was excluded from the reviewed training set or is not a reviewed lab host."
+    if any(str(service.get("protocol") or "").lower() != "tcp" or
+           str(service.get("service_name") or "").lower() not in SUPPORTED_SERVICES
+           for service in services):
+        result["reason"] = "A recorded service or protocol is outside the exposure model's training features."
         return result
-    profile_id, expected = profile
-    result["profile_id"] = profile_id
-    observed = service_signature(device["services"])
-    if observed != expected:
-        result["reason"] = "Observed services differ from the reviewed lab profile."
+    try:
+        observed = service_signature(services)
+    except (KeyError, TypeError, ValueError):
+        result["reason"] = "Service evidence is incomplete or malformed."
         return result
-    features = extract_features({"services": device["services"]})
+    in_lab = scan.get("target_range") == LAB_RANGE and scan.get("scan_mode") == "nmap"
+    ip_address = device.get("ip_address")
+    try:
+        excluded_match = in_lab and excluded_profiles().get(ip_address) == observed
+        profile = reviewed_profiles().get(ip_address) if in_lab else None
+    except (OSError, ValueError, KeyError) as error:
+        result["reason"] = f"Reviewed lab profile metadata is unavailable: {error}"
+        return result
+    if excluded_match:
+        result["reason"] = "This exact lab observation was excluded during human label review."
+        return result
+    reviewed_match = profile is not None and observed == profile[1]
+    if reviewed_match:
+        result["profile_id"] = profile[0]
+    features = extract_features({"services": services})
     try:
         bundle = model_bundle()
         frame = pd.DataFrame([{column: features[column] for column in bundle["feature_columns"]}],
@@ -95,13 +120,17 @@ def experimental_exposure(scan: dict, device: dict) -> dict:
         if prediction not in {"low", "medium", "high"}:
             raise ValueError("Unexpected exposure class")
         explanation = explain_forest(bundle["model"], frame, prediction)
-    except (OSError, KeyError, ValueError, ImportError, AttributeError) as error:
-        result["reason"] = f"Reviewed v3 model could not be loaded: {error}"
+    except (OSError, KeyError, ValueError, TypeError, ImportError, AttributeError) as error:
+        result["reason"] = f"Reviewed v4 model could not be loaded: {error}"
         return result
-    result.update(status="available", prediction=prediction,
+    result.update(status="available" if reviewed_match else "candidate", prediction=prediction,
                   model_version=bundle["model_version"],
                   features={column: features[column] for column in bundle["feature_columns"]},
-                  **explanation, reason="Seen lab profile; internal experiment.")
+                  **explanation, reason=(
+                      "Matches a reviewed lab profile; internal experiment."
+                      if reviewed_match else
+                      "Experimental estimate outside the reviewed lab profiles; this model has not been validated for this device."
+                  ))
     return result
 
 

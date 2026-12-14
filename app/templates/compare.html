@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Evidence workspace</p><h1>Compare scans</h1><p class="lede">Compare saved service observations and experimental ML assessments from the same target range and scan method.</p></div></div>
+{% if not current %}
+<section class="panel empty-state"><h2>No completed scans</h2><p>Run an authorised scan to create comparison history.</p></section>
+{% else %}
+<section class="panel scan-context">
+  <form method="get" action="{{ url_for('compare') }}"><label for="scan_id">Current scan</label><select id="scan_id" name="scan_id">{% for scan in scans %}<option value="{{ scan.scan_id }}" {% if scan.scan_id == current.scan_id %}selected{% endif %}>#{{ scan.scan_id }} · {{ scan.target_range }} · {{ readable_time(scan.completed_at) }}</option>{% endfor %}</select><button class="button button-secondary" type="submit">Select scan</button></form>
+  {% if choices %}<form method="get" action="{{ url_for('compare') }}"><input type="hidden" name="scan_id" value="{{ current.scan_id }}"><label for="previous_id">Earlier {{ current.scan_mode }} scan of {{ current.target_range }}</label><select id="previous_id" name="previous_id">{% for scan in choices %}<option value="{{ scan.scan_id }}" {% if scan.scan_id == previous.scan_id %}selected{% endif %}>#{{ scan.scan_id }} · {{ readable_time(scan.completed_at) }}</option>{% endfor %}</select><button class="button button-secondary" type="submit">Compare</button></form>{% endif %}
+</section>
+{% if not previous %}<section class="panel empty-state"><h2>No earlier completed scan for this target</h2><p>Comparison becomes available after another completed scan of {{ current.target_range }}.</p></section>
+{% else %}
+<p class="detail-note">Comparing scan #{{ previous.scan_id }} ({{ readable_time(previous.completed_at) }}) with scan #{{ current.scan_id }} ({{ readable_time(current.completed_at) }}). Matches use a unique saved MAC where possible; an IP-only match leaves device identity unverified. “Not observed” does not mean a device was removed from the network. Older ML results without a saved assessment are recalculated from their recorded evidence and labelled below.</p>
+<section class="metric-grid" aria-label="Comparison summary">
+  <div class="metric-card"><span class="metric-label">Changed</span><strong>{{ counts['Changed'] }}</strong></div>
+  <div class="metric-card"><span class="metric-label">New observations</span><strong>{{ counts['New'] }}</strong></div>
+  <div class="metric-card"><span class="metric-label">Not observed</span><strong>{{ counts['Not observed'] }}</strong></div>
+  <div class="metric-card"><span class="metric-label">Unchanged</span><strong>{{ counts['Unchanged'] }}</strong></div>
+</section>
+<section class="panel evidence-section"><h2>Device observations</h2><div class="table-scroll"><table>
+  <thead><tr><th scope="col">Earlier IP</th><th scope="col">Current IP</th><th scope="col">Match basis</th><th scope="col">Finding</th><th scope="col">Earlier ML result</th><th scope="col">Current ML result</th><th scope="col">Services added</th><th scope="col">Services no longer observed</th></tr></thead>
+  <tbody>{% for row in rows %}<tr>
+    <td class="mono">{{ row.previous.ip_address if row.previous else '—' }}</td>
+    <td class="mono">{{ row.current.ip_address if row.current else '—' }}</td>
+    <td>{{ row.match_basis }}</td><td>{{ row.change }}</td>
+    {% for device in [row.previous, row.current] %}<td>{% if device %}
+      {{ (device.assessment.prediction or 'Unavailable')|title }} · {{ device.assessment.status }}<br>
+      <small>{{ device.assessment.model_version or 'No model result' }} · {{ readable_time(device.assessment.assessed_at) }} · {{ 'saved' if device.assessment.assessment_source == 'saved' else 'recalculated' }}</small>
+    {% else %}—{% endif %}</td>{% endfor %}
+    <td>{{ row.added_services|join(', ') if row.added_services else '—' }}</td>
+    <td>{{ row.removed_services|join(', ') if row.removed_services else '—' }}</td>
+  </tr>{% endfor %}</tbody>
+</table></div></section>
+{% endif %}
+{% endif %}
+{% endblock %}

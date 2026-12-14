@@ -8,21 +8,22 @@ from app.database import DATA_DIR
 
 @lru_cache(maxsize=1)
 def catalog() -> dict:
-    item = json.loads((DATA_DIR / "recommendation_catalog_v1.json").read_text())
-    if item["version"] != "recommendations-v1":
+    item = json.loads((DATA_DIR / "recommendation_catalog_v2.json").read_text())
+    if item["version"] != "recommendations-v2":
         raise ValueError("Unexpected recommendation catalog version")
     return item
 
 
 def exposure_advice(result: dict) -> list[dict]:
-    if result.get("status") != "available" or not result.get("features"):
+    if result.get("status") not in {"available", "candidate"} or not result.get("features"):
         return []
     selected = []
     for item in catalog()["exposure"]:
         value = result["features"].get(item["feature"], 0)
         if value >= item.get("minimum", 1):
-            selected.append({"message": item["message"],
+            selected.append({"id": item["id"], "message": item["message"],
                              "evidence": f"{item['feature']} = {value}",
+                             "requires_confirmation": item["requires_confirmation"],
                              "source": catalog()["sources"][item["source"]],
                              "catalog_version": catalog()["version"]})
     return selected
@@ -36,7 +37,8 @@ def attack_advice(flow: dict) -> list[dict]:
     message = catalog()["attack"].get(flow["category"])
     if not message:
         return []
-    return [{"message": message, "evidence":
+    return [{"id": flow["category"], "message": message, "evidence":
              f"{flow['src_ip']} → {flow['dst_ip']}:{flow['dst_port']} · Zeek UID {flow['uid']}",
+             "requires_confirmation": flow["category"] in {"dos", "ddos", "ransomware"},
              "source": catalog()["sources"]["joint"],
              "catalog_version": catalog()["version"]}]

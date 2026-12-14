@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Administrator action</p><h1>Manage accounts</h1><p class="lede">Create local accounts and deactivate or reactivate existing ones. Passwords are stored only as one-way hashes. Deactivated accounts cannot sign in.</p></div></div>
+<div class="two-column">
+  <section class="panel evidence-section">
+    <div class="table-scroll"><table>
+      <caption class="sr-only">Local user accounts</caption>
+      <thead><tr><th scope="col">Username</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Last sign-in</th><th scope="col">Change</th></tr></thead>
+      <tbody>{% for user in users %}<tr>
+        <td>{{ user.username }}{% if user.user_id == current_user.user_id %} (you){% endif %}</td>
+        <td>{{ user.role }}</td>
+        <td>{{ 'Active' if user.is_active else 'Inactive' }}</td>
+        <td>{{ readable_time(user.last_login_at) if user.last_login_at else 'Never' }}</td>
+        <td><form method="post" action="{{ url_for('accounts_status') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="user_id" value="{{ user.user_id }}">
+          <input type="hidden" name="active" value="{{ 0 if user.is_active else 1 }}">
+          <label class="checkbox-row"><input type="checkbox" name="confirmed" value="yes" required> {{ 'Deactivate' if user.is_active else 'Activate' }} {{ user.username }}</label>
+          <button class="button button-secondary" type="submit">{{ 'Deactivate' if user.is_active else 'Activate' }}</button>
+        </form></td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  <form class="panel form-panel" method="post" action="{{ url_for('accounts_create') }}">
+    <h2>Create account</h2>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="off" spellcheck="false" required aria-describedby="username-help">
+    <p id="username-help" class="help-text">3-32 characters: letters, digits, dot, dash or underscore.</p>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+    <label for="role">Role</label>
+    <select id="role" name="role" required><option value="viewer">Viewer</option><option value="admin">Administrator</option></select>
+    <button class="button button-primary" type="submit">Create account</button>
+  </form>
+</div>
+{% endblock %}

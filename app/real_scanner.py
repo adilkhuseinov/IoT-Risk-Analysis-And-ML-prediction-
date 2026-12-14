@@ -29,11 +29,11 @@ def find_scan_interface(target_range: str) -> str:
         interface = fields[1]
         address = ipaddress.ip_interface(fields[3])
 
-        if address.ip in network:
+        if address.ip in network or network.subnet_of(address.network):
             return interface
 
     raise RuntimeError(
-        f"No local network interface found for {target_range}."
+        f"No directly connected local network interface found for {target_range}."
     )
 
 
@@ -105,10 +105,16 @@ def run_real_scan(target_range: str) -> dict:
         target_range,
         interface,
     )
+    network = ipaddress.ip_network(target_range, strict=False)
+    arp_devices = {
+        address: device
+        for address, device in arp_devices.items()
+        if ipaddress.ip_address(address) in network
+    }
 
     if not arp_devices:
         raise RuntimeError(
-            "ARP discovery found no devices in the selected network."
+            "ARP discovery found no devices in the selected target."
         )
 
     target_ips = sorted(arp_devices)

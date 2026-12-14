@@ -50,8 +50,8 @@ def main() -> None:
     """).fetchone()[0]
     with client.session_transaction() as session:
         session["user_id"] = admin_id
-    screenshot("02-scan-overview", client.get("/?mode=rules&scan_id=14").get_data(as_text=True))
-    supported_html = client.get(f"/?mode=rules&scan_id=14&device_id={supported}").get_data(as_text=True)
+    screenshot("02-scan-overview", client.get("/?mode=ml&scan_id=14").get_data(as_text=True))
+    supported_html = client.get(f"/?mode=ml&scan_id=14&device_id={supported}").get_data(as_text=True)
     def detail_page(markup, focus_ml=False):
         section = re.search(r'<section id="detail".*?</section>', markup, re.DOTALL)
         if not section:
