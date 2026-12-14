@@ -42,7 +42,7 @@ def test_flask_dashboard_and_csv_show_ml_only_even_with_legacy_rule_records(tmp_
 
     ml_page = client.get("/?mode=ml&scan_id=14")
     assert ml_page.status_code == 200
-    assert b"scan-exposure-rf-v3-reviewed" in ml_page.data
+    assert b"scan-exposure-rf-v4-reviewed" in ml_page.data
     assert b"Unavailable" in ml_page.data
     assert b"Rule explanation" not in ml_page.data
     assert b"rules-v1" not in ml_page.data

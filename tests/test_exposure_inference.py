@@ -22,7 +22,7 @@ def test_reviewed_candidate_and_insufficient_evidence():
     result = experimental_exposure(SCAN, host)
     assert result["status"] == "available"
     assert result["prediction"] in {"low", "medium", "high"}
-    assert result["model_version"] == "scan-exposure-rf-v3-reviewed"
+    assert result["model_version"] == "scan-exposure-rf-v4-reviewed"
     assert "Matches a reviewed lab profile" in result["reason"]
 
     assert experimental_exposure(SCAN, device(excluded["ip_address"], excluded["observed_services"]))["status"] == "unavailable"

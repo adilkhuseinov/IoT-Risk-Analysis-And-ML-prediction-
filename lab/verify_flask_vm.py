@@ -34,7 +34,7 @@ def main():
     scan = {"target_range": "172.28.0.0/24", "scan_mode": "nmap"}
     results = [experimental_exposure(scan, host) for host in load_devices(connection, 14)]
     available = sum(result["status"] == "available" for result in results)
-    print("Scan 14 v3 scope: available", available, "unavailable", len(results) - available)
+    print("Scan 14 v4 scope: available", available, "unavailable", len(results) - available)
     assert (available, len(results) - available) == (21, 2)
 
     app = create_app({"TESTING": True, "SECRET_KEY": "vm-verification-only"})

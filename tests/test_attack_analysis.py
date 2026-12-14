@@ -40,7 +40,8 @@ def test_explanation_reconstructs_score_and_exposure_advice_matches_evidence():
                 for port, proto, name in reviewed_signature(row["observed_services"])]
     result = experimental_exposure({"target_range": "172.28.0.0/24", "scan_mode": "nmap"},
                                    {"ip_address": row["ip_address"], "services": services})
-    assert len(result["features"]) == 7
+    assert len(result["features"]) == 8
+    assert "insecure_service_count" in result["features"]
     assert result["class_score"] == pytest.approx(
         result["baseline_score"] + sum(item["effect"] for item in result["path_features"]))
     advice = exposure_advice(result)
