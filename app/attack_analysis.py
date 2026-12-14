@@ -94,6 +94,7 @@ def capture_digest(directory: Path) -> str:
 def infer_rows(rows: list[dict]) -> tuple[list[dict], str]:
     bundle, metrics = model_bundle()
     pipeline = bundle["pipeline"]
+    confidence_threshold = float(metrics.get("confidence_threshold", 0.65))
     frame = pd.DataFrame(rows, columns=FEATURES)
     predictions = pipeline.predict(frame)
     scores = pipeline.predict_proba(frame)
@@ -105,14 +106,19 @@ def infer_rows(rows: list[dict]) -> tuple[list[dict], str]:
     for row, prediction, probabilities in zip(rows, predictions, scores):
         category = str(prediction)
         compatible = all(row[name] in known_values[name] for name in CATEGORICAL_FEATURES)
-        supported = compatible and bool(metrics["per_category"][category]["supported"])
+        class_score = float(probabilities[classes.index(category)])
+        supported = (
+            compatible
+            and class_score >= confidence_threshold
+            and bool(metrics["per_category"][category]["supported"])
+        )
         results.append({
             "uid": row["uid"], "start_time_utc": row["start_time_utc"],
             "src_ip": row["src_ip"], "dst_ip": row["dst_ip"],
             "dst_port": int(row["dst_port"]), "service": row["service"],
             "raw_category": category, "category": category if supported else None,
             "status": "supported" if supported else "unavailable",
-            "class_score": float(probabilities[classes.index(category)]),
+            "class_score": class_score,
             "reason": ("Internal evaluation gate passed; verify the suspected attack before acting."
                        if supported else ("Input has categorical values absent from training."
                                           if not compatible else

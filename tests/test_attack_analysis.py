@@ -5,6 +5,7 @@ import sqlite3
 
 import pytest
 
+import app.attack_analysis as attack_analysis
 from app import database
 from app.attack_analysis import import_capture, resolve_log_dir, infer_rows, FEATURES
 from app.attack_analysis import model_bundle
@@ -55,6 +56,51 @@ def test_attack_advice_requires_supported_prediction_and_observed_flow():
     assert attack_advice({**flow, "evaluation_status": "unavailable"}) == []
     assert attack_advice({**flow, "category": "scanning", "evaluation_status": "unavailable"}) == []
     assert attack_advice({**flow, "dst_port": 0}) == []
+
+
+def test_low_confidence_supported_family_abstains(monkeypatch):
+    from types import SimpleNamespace
+
+    pipeline = SimpleNamespace(
+        predict=lambda frame: ["backdoor"],
+        predict_proba=lambda frame: [[0.64, 0.36]],
+        classes_=["backdoor", "normal"],
+        named_steps={
+            "preprocessor": SimpleNamespace(
+                named_transformers_={
+                    "categorical": SimpleNamespace(
+                        categories_=(
+                            ["tcp"],
+                            ["-"],
+                            ["SF"],
+                            ["-"],
+                            ["-"],
+                            ["-"],
+                        )
+                    )
+                }
+            )
+        },
+    )
+    metrics = {
+        "confidence_threshold": 0.65,
+        "per_category": {
+            "backdoor": {"supported": True},
+        },
+    }
+    monkeypatch.setattr(attack_analysis, "model_bundle",
+                        lambda: ({"pipeline": pipeline,
+                                  "model_version": "test-model"}, metrics))
+
+    row = {name: 0 for name in FEATURES}
+    row.update(uid="u", start_time_utc="2026-12-12T00:00:00+00:00",
+               src_ip="172.28.0.10", dst_ip="172.28.0.20", dst_port=443,
+               proto="tcp", service="-", conn_state="SF",
+               ssl_version="-", http_method="-", http_version="-")
+    results, _ = attack_analysis.infer_rows([row])
+    assert results[0]["status"] == "unavailable"
+    assert results[0]["category"] is None
+    assert results[0]["class_score"] == 0.64
 
 
 def test_incompatible_categorical_input_abstains():
