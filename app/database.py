@@ -65,6 +65,23 @@ def init_db() -> None:
                     ON DELETE CASCADE
             );
 
+            CREATE TABLE IF NOT EXISTS exposure_assessment (
+                assessment_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                device_id INTEGER NOT NULL UNIQUE,
+                status TEXT NOT NULL CHECK (status IN ('available', 'candidate', 'unavailable')),
+                prediction TEXT CHECK (prediction IN ('low', 'medium', 'high') OR prediction IS NULL),
+                model_version TEXT,
+                class_score REAL,
+                baseline_score REAL,
+                profile_id TEXT,
+                reason TEXT NOT NULL,
+                features_json TEXT NOT NULL,
+                path_features_json TEXT NOT NULL,
+                assessed_at TEXT NOT NULL,
+                FOREIGN KEY (device_id) REFERENCES device_observation(device_id)
+                    ON DELETE CASCADE
+            );
+
             CREATE TABLE IF NOT EXISTS risk_assessment (
                 assessment_id INTEGER PRIMARY KEY AUTOINCREMENT,
                 device_id INTEGER NOT NULL,

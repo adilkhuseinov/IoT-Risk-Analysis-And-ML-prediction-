@@ -1,15 +1,22 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="page-heading"><div><p class="eyebrow">Evidence workspace</p><h1>Scan history</h1><p class="lede">Each row is one recorded scan. Open a completed scan to review its hosts.</p></div></div>
+<div class="page-heading"><div><p class="eyebrow">Evidence workspace</p><h1>Scan history</h1><p class="lede">Review dated scans and compare observations from the same target range and scan method.</p></div></div>
 <section class="panel evidence-section">
+  {% if current_user.role == 'admin' %}<p class="detail-note">Deletion removes records from the active database. Separately saved database backups are not removed. A minimal deletion audit entry remains.</p>{% endif %}
   {% if scans %}
   <div class="table-scroll"><table>
     <caption class="sr-only">Recorded scans and their completion status</caption>
-    <thead><tr><th scope="col">Scan</th><th scope="col">Target</th><th scope="col">Mode</th><th scope="col">Status</th><th scope="col">Completed</th><th scope="col">Started by</th></tr></thead>
+    <thead><tr><th scope="col">Scan</th><th scope="col">Target</th><th scope="col">Mode</th><th scope="col">Status</th><th scope="col">Completed</th><th scope="col">Started by</th><th scope="col">Compare</th>{% if current_user.role == 'admin' %}<th scope="col">Delete local record</th>{% endif %}</tr></thead>
     <tbody>{% for scan in scans %}<tr>
-      <td>{% if scan.status == 'completed' %}<a href="{{ url_for('dashboard', scan_id=scan.scan_id, mode=dashboard_mode) }}">#{{ scan.scan_id }}</a>{% else %}#{{ scan.scan_id }}{% endif %}</td>
+      <td>{% if scan.status == 'completed' %}<a href="{{ url_for('dashboard', scan_id=scan.scan_id, mode='ml') }}">#{{ scan.scan_id }}</a>{% else %}#{{ scan.scan_id }}{% endif %}</td>
       <td class="mono">{{ scan.target_range }}</td><td>{{ scan.scan_mode }}</td><td>{{ scan.status|title }}</td>
       <td>{{ readable_time(scan.completed_at) }}</td><td>{{ scan.created_by }}</td>
+      <td>{% if scan.previous_scan_id %}<a href="{{ url_for('compare', scan_id=scan.scan_id, previous_id=scan.previous_scan_id) }}">Compare with #{{ scan.previous_scan_id }}</a>{% else %}No earlier scan{% endif %}</td>
+      {% if current_user.role == 'admin' %}<td><form method="post" action="{{ url_for('delete_scan') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="scan_id" value="{{ scan.scan_id }}">
+        <label class="checkbox-row"><input type="checkbox" name="confirmed" value="yes" required> Delete scan #{{ scan.scan_id }} and its saved device results</label>
+        <button class="button button-secondary" type="submit">Delete scan</button>
+      </form></td>{% endif %}
     </tr>{% endfor %}</tbody>
   </table></div>
   {% else %}<div class="empty-state"><h2>No scan history yet</h2><p>Completed and failed scans will be listed here when recorded.</p></div>{% endif %}

@@ -12,6 +12,8 @@ import subprocess
 import time
 from pathlib import Path
 
+from app.attack_analysis import capture_root
+
 
 ROOT = Path(__file__).resolve().parent.parent
 NETWORK = "iot-lab"
@@ -39,18 +41,16 @@ def docker(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
 def bridge_name() -> str:
     result = docker("network", "inspect", NETWORK)
     network = json.loads(result.stdout)[0]
+    if (network.get("Name") != NETWORK or network.get("Driver") != "bridge"
+            or network.get("IPAM", {}).get("Config", [{}])[0].get("Subnet") != "172.28.0.0/24"):
+        raise RuntimeError("Unexpected lab network scope")
+    occupied = {entry.get("IPv4Address", "").split("/")[0]
+                for entry in network.get("Containers", {}).values()}
+    if not set(TARGETS) <= occupied or set(SOURCE_IPS) & occupied:
+        raise RuntimeError("Lab targets are absent or validation source IPs are occupied")
     bridge = network.get("Id")
     if not bridge:
         raise RuntimeError("Could not determine Docker lab bridge")
-    result = subprocess.run(
-        ["docker", "network", "inspect", NETWORK],
-        text=True,
-        capture_output=True,
-        check=False,
-    )
-    name = network.get("Name")
-    if name != NETWORK:
-        raise RuntimeError("Unexpected Docker network")
     output = subprocess.run(
         ["ip", "-o", "link", "show"],
         text=True,
@@ -83,8 +83,8 @@ def capture(output: Path, repetitions: int) -> dict:
     for target in TARGETS:
         ipaddress.ip_address(target)
 
-    output.mkdir()
     bridge = bridge_name()
+    output.mkdir()
     tcpdump_filter = "tcp and (" + " or ".join(
         f"host {target}" for target in TARGETS
     ) + ")"
@@ -100,31 +100,29 @@ def capture(output: Path, repetitions: int) -> dict:
         raise RuntimeError(tcpdump.stderr.read().strip() or "tcpdump failed")
 
     operations = []
-    for index, source_ip in enumerate(SOURCE_IPS):
-        client = f"iot-xss-validation-{index}"
-        docker("run", "--rm", "-d", "--name", client, "--network", NETWORK,
-               "--ip", source_ip, "alpine:3.20", "sleep", "600")
-        try:
-            for target in TARGETS:
-                for payload in PAYLOADS:
-                    for _ in range(repetitions):
-                        result = docker(
-                            "exec", client, "wget", "-q", "-T", "3", "-O", "/dev/null",
-                            f"http://{target}/{payload}",
-                            check=False,
-                        )
-                        operations.append({
-                            "source_ip": source_ip,
-                            "target_ip": target,
-                            "payload": payload,
-                            "exit_code": result.returncode,
-                        })
-        finally:
-            docker("rm", "-f", client, check=False)
-
-    time.sleep(2)
-    tcpdump.terminate()
-    _, stderr = tcpdump.communicate(timeout=10)
+    try:
+        for index, source_ip in enumerate(SOURCE_IPS):
+            client = f"iot-xss-validation-{index}"
+            docker("run", "--rm", "-d", "--name", client, "--network", NETWORK,
+                   "--ip", source_ip, "alpine:3.20", "sleep", "600")
+            try:
+                for target in TARGETS:
+                    for payload in PAYLOADS:
+                        for _ in range(repetitions):
+                            result = docker(
+                                "exec", client, "wget", "-q", "-T", "3", "-O", "/dev/null",
+                                f"http://{target}/{payload}", check=False,
+                            )
+                            operations.append({
+                                "source_ip": source_ip, "target_ip": target,
+                                "payload": payload, "exit_code": result.returncode,
+                            })
+            finally:
+                docker("rm", "-f", client, check=False)
+        time.sleep(2)
+    finally:
+        tcpdump.terminate()
+        _, stderr = tcpdump.communicate(timeout=10)
     if (output / "capture.pcap").stat().st_size <= 24:
         raise RuntimeError("Capture contains no packets")
 
@@ -136,6 +134,7 @@ def capture(output: Path, repetitions: int) -> dict:
         "target_ips": list(TARGETS),
         "operations": operations,
         "pcap_sha256": sha256(output / "capture.pcap"),
+        "tcpdump_stderr": stderr.strip(),
     }
     (output / "manifest.json").write_text(
         json.dumps(manifest, indent=2),
@@ -151,7 +150,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.repetitions < 1 or args.repetitions > 100:
         parser.error("--repetitions must be between 1 and 100")
-    output = ROOT / "data" / "external" / "lab-captures" / args.name
+    output = capture_root() / args.name
     if output.exists():
         parser.error(f"Capture output already exists: {output}")
     manifest = capture(output, args.repetitions)

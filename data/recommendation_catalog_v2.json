@@ -1,0 +1,26 @@
+{
+  "version": "recommendations-v2",
+  "sources": {
+    "nist": "https://nvlpubs.nist.gov/nistpubs/ir/2020/NIST.IR.8259A.pdf",
+    "joint": "https://www.ic3.gov/CSA/2024/241203.pdf"
+  },
+  "exposure": [
+    {"id": "verify_services", "feature": "service_count", "minimum": 1, "message": "Verify the observed service list with the device owner before deciding on a change.", "requires_confirmation": false, "source": "nist"},
+    {"id": "review_telnet", "feature": "has_telnet", "message": "Review whether Telnet is needed on this observed service; plan an authenticated, encrypted management option if the device supports one.", "requires_confirmation": true, "source": "nist"},
+    {"id": "review_ftp", "feature": "has_ftp", "message": "Review whether FTP is needed on this observed service; restrict access and plan a protected transfer option if supported.", "requires_confirmation": true, "source": "nist"},
+    {"id": "review_http", "feature": "has_http", "message": "Review the observed HTTP management service and whether protected access is available; restrict management reachability where appropriate.", "requires_confirmation": true, "source": "nist"},
+    {"id": "review_remote_admin", "feature": "has_remote_admin", "message": "Review who can reach the observed remote administration service and limit access to authorised administrators.", "requires_confirmation": true, "source": "joint"},
+    {"id": "review_service_inventory", "feature": "service_count", "minimum": 1, "message": "Compare the observed services with the device's approved service inventory and disable unneeded functions through a reviewed change.", "requires_confirmation": true, "source": "nist"}
+  ],
+  "attack": {
+    "backdoor": "Preserve the flow and relevant device logs; review authorised remote access and unexpected configuration changes.",
+    "ddos": "Check traffic volume and service health across the affected destination before considering rate limits with the network operator.",
+    "dos": "Check the destination's service health and nearby flows before considering a reviewed rate limit or containment step.",
+    "injection": "Review application request and server logs for the observed destination, and validate input handling through the service owner.",
+    "mitm": "Compare trusted endpoint and certificate records, and review path or configuration changes with the network owner.",
+    "password": "Review authentication logs and account controls for the observed destination with the system owner.",
+    "ransomware": "Preserve relevant endpoint and network evidence; involve the incident response owner before any containment change.",
+    "scanning": "Check the scan schedule and authorisation record before reviewing unexpected source access with the network owner.",
+    "xss": "Review the affected web service's request and response logs and validate output encoding with the application owner."
+  }
+}

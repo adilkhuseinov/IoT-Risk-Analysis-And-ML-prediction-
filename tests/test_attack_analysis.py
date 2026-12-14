@@ -8,7 +8,7 @@ from pathlib import Path
 
 import app.attack_analysis as attack_analysis
 from app import database
-from app.attack_analysis import import_capture, resolve_log_dir, infer_rows, FEATURES
+from app.attack_analysis import import_capture, resolve_log_dir, infer_rows, capture_digest, FEATURES
 from app.attack_analysis import model_bundle
 from app.auth import create_user
 from app.exposure_inference import experimental_exposure, reviewed_signature
@@ -40,7 +40,8 @@ def test_explanation_reconstructs_score_and_exposure_advice_matches_evidence():
                 for port, proto, name in reviewed_signature(row["observed_services"])]
     result = experimental_exposure({"target_range": "172.28.0.0/24", "scan_mode": "nmap"},
                                    {"ip_address": row["ip_address"], "services": services})
-    assert len(result["features"]) == 7
+    assert len(result["features"]) == 8
+    assert "insecure_service_count" in result["features"]
     assert result["class_score"] == pytest.approx(
         result["baseline_score"] + sum(item["effect"] for item in result["path_features"]))
     advice = exposure_advice(result)
@@ -102,6 +103,7 @@ def test_low_confidence_supported_family_abstains(monkeypatch):
     assert results[0]["status"] == "unavailable"
     assert results[0]["category"] is None
     assert results[0]["class_score"] == 0.64
+    assert "below the 0.65" in results[0]["reason"]
 
 
 def test_incompatible_categorical_input_abstains():
@@ -129,12 +131,15 @@ def test_attack_detail_uses_class_score_label():
 
 def test_support_gates_and_nine_family_catalog():
     _, metrics = model_bundle()
+    assert metrics["model_version"] == "ton-iot-attack-rf-v4-source-only"
+    assert metrics["training_rows"] == 165461
     assert not set(metrics["training_sources"]) & set(metrics["held_out_sources"])
     assert set(catalog()["attack"]) == set(metrics["categories"]) - {"normal"}
     for item in metrics["per_category"].values():
         expected = (item["training_source_groups"] >= 2 and item["held_out_flows"] >= 50
                     and item["precision"] >= .70 and item["recall"] >= .70
-                    and item["benign_lab_false_flag_rate"] <= .05)
+                    and item["benign_lab_false_flag_rate"] <= .05
+                    and item["max_benign_capture_false_flag_rate"] <= .05)
         assert item["supported"] == expected
 
 
@@ -146,6 +151,9 @@ def test_capture_import_validation_atomicity_and_duplicate(tmp_path, monkeypatch
     root = tmp_path / "captures"
     directory = root / "good"
     record = write_flow(directory)
+    first_hash = capture_digest(directory)
+    (directory / "ssh.log").write_text('{"uid":"flow-1","auth_success":false}\n')
+    assert capture_digest(directory) != first_hash
     with pytest.raises(ValueError):
         resolve_log_dir(root, "../outside")
     with pytest.raises(ValueError):
@@ -189,7 +197,7 @@ def test_capture_import_validation_atomicity_and_duplicate(tmp_path, monkeypatch
         assert connection.execute("SELECT COUNT(*) FROM attack_flow").fetchone()[0] == 1
 
 
-def test_three_views_exports_and_import_permissions(tmp_path, monkeypatch):
+def test_ml_and_attack_views_exports_and_import_permissions(tmp_path, monkeypatch):
     monkeypatch.setattr(database, "DATABASE_PATH", tmp_path / "web.sqlite")
     root = tmp_path / "captures"
     write_flow(root / "saved")
@@ -200,10 +208,11 @@ def test_three_views_exports_and_import_permissions(tmp_path, monkeypatch):
     login(viewer, "viewer", "viewer-password")
     assert viewer.get("/?mode=attack").status_code == 200
     assert b"Category evaluation" in viewer.get("/?mode=attack").data
+    assert b"ton-iot-attack-rf-v4-source-only" in viewer.get("/?mode=attack").data
     assert b"Import saved lab capture" not in viewer.get("/?mode=attack").data
     with viewer.session_transaction() as session:
-        token = session["csrf_token"]
-    assert viewer.post("/attack/import", data={"csrf_token": token, "log_dir": "saved"}).status_code == 403
+        viewer_token = session["csrf_token"]
+    assert viewer.post("/attack/import", data={"csrf_token": viewer_token, "log_dir": "saved"}).status_code == 403
     admin = app.test_client()
     login(admin, "admin", "admin-password")
     admin.get("/?mode=attack")
@@ -215,8 +224,11 @@ def test_three_views_exports_and_import_permissions(tmp_path, monkeypatch):
     assert response.status_code == 302
     assert "mode=attack" in response.location
     assert b"flow-1" in viewer.get("/?mode=attack").data
-    attack_csv = viewer.get("/export.csv?mode=attack").data.decode()
+    attack_csv = viewer.post("/export.csv", data={
+        "csrf_token": viewer_token, "mode": "attack", "confirmed": "yes",
+    }).data.decode()
     assert "capture_sha256" in attack_csv and "evaluation_status" in attack_csv
+    assert "advice_evidence" in attack_csv
     assert "rule_priority" not in attack_csv and "experimental_ml_exposure" not in attack_csv
-    assert b"Rule priorities" in viewer.get("/?mode=rules").data
+    assert b"Rule priorities" not in viewer.get("/?mode=rules").data
     assert b"Experimental ML exposure" in viewer.get("/?mode=ml").data

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import datetime, timezone
+import math
 
 
-PRIORITIES = ("high", "medium", "unknown", "low")
 ML_LEVELS = ("high", "medium", "unavailable", "low")
 
 
@@ -14,43 +14,67 @@ UNKNOWN_IDENTITIES = {"", "unknown", "unknown vendor", "unknown device type",
                       "locally administered"}
 
 
-def infer_device_identity(device: dict) -> tuple[str, str]:
-    vendor = (device.get("vendor") or "").strip()
-    if vendor.lower() not in UNKNOWN_IDENTITIES:
-        display_vendor = vendor
-    else:
-        display_vendor = "Locally managed device"
-
-    device_type = (device.get("device_type") or "").strip()
-    if device_type.lower() not in UNKNOWN_IDENTITIES:
-        display_device_type = device_type
-        return display_vendor, display_device_type
-
+def service_identity_hint(device: dict) -> str:
+    """Describe an observed service pattern without asserting device identity."""
     services = {str(service.get("service_name") or "").lower()
                 for service in device.get("services", [])}
-    ports = {int(service["port"]) for service in device.get("services", [])
-             if service.get("port") is not None}
 
-    if services & {"mqtt", "mqtts"} or ports & {1883, 8883}:
-        display_device_type = "MQTT IoT device"
-    elif services & {"rtsp"} or ports & {554}:
-        display_device_type = "IP camera or media device"
-    elif services & {"modbus"} or ports & {502}:
-        display_device_type = "Industrial control device"
-    elif services & {"http", "https", "ssl/http"} or ports & {80, 443, 8080, 8443}:
-        display_device_type = "Web-connected device"
-    elif services & {"ssh"} or ports & {22}:
-        display_device_type = "Remote-access host"
-    elif services & {"snmp"} or ports & {161}:
-        display_device_type = "Managed network device"
-    elif services & {"telnet", "ftp"} or ports & {21, 23}:
-        display_device_type = "Legacy network device"
-    elif services or ports:
-        display_device_type = "Network host"
+    if services & {"mqtt", "mqtts"}:
+        return "MQTT service host"
+    elif services & {"rtsp"}:
+        return "Media service host"
+    elif services & {"modbus"}:
+        return "Modbus service host"
+    elif services & {"http", "https", "ssl/http"}:
+        return "Web service host"
+    elif services & {"ssh"}:
+        return "Remote-access service host"
+    elif services & {"snmp"}:
+        return "SNMP service host"
+    elif services & {"telnet", "ftp"}:
+        return "Telnet or FTP service host"
+    elif services:
+        return "Service observed; device type unknown"
+    return "No service-based hint"
+
+
+def describe_device_identity(device: dict) -> dict[str, str]:
+    vendor = (device.get("vendor") or "").strip()
+    vendor_known = vendor.lower() not in UNKNOWN_IDENTITIES and not vendor.lower().startswith("unknown")
+    device_type = (device.get("device_type") or "").strip()
+    type_known = device_type.lower() not in UNKNOWN_IDENTITIES and not device_type.lower().startswith("unknown")
+    raw_confidence = device.get("identity_confidence")
+    confidence = (float(raw_confidence) if isinstance(raw_confidence, (int, float))
+                  and not isinstance(raw_confidence, bool)
+                  and math.isfinite(raw_confidence) and 0 <= raw_confidence <= 1 else None)
+    if raw_confidence is None:
+        confidence_text = "Not measured"
+    elif confidence is None:
+        confidence_text = "Invalid recorded score"
     else:
-        display_device_type = "Unidentified device"
+        confidence_text = f"{confidence:.2f} (recorded score; not calibrated)"
 
-    return display_vendor, display_device_type
+    if confidence is not None and confidence < 0.5:
+        identity = "Unknown device"
+        note = "Recorded identification score is low; the reported type is not treated as identified."
+    elif not type_known:
+        identity = "Unknown device"
+        note = "The scan did not establish a device type. Service patterns are shown only as hints."
+    elif confidence is None:
+        identity = device_type
+        note = "A device type was reported, but no usable identification score was recorded."
+    else:
+        identity = device_type
+        note = "The recorded score describes the source's identification confidence, not verified asset identity."
+
+    return {
+        "display_mac": (device.get("mac_address") or "Not recorded"),
+        "display_vendor": vendor if vendor_known else "Unknown vendor",
+        "display_device_type": identity,
+        "service_identity_hint": service_identity_hint(device),
+        "identity_confidence_text": confidence_text,
+        "identity_uncertainty_note": note,
+    }
 
 
 def load_scans(connection) -> list[dict]:
@@ -65,21 +89,9 @@ def load_scans(connection) -> list[dict]:
     return [dict(row) for row in rows]
 
 
-def load_devices(connection, scan_id: int, mode: str = "rules") -> list[dict]:
-    if mode not in {"rules", "ml"}:
-        raise ValueError("Unsupported assessment mode")
-    assessment_columns = (
-        "COALESCE(r.risk_level, 'unknown') AS priority, r.explanation, r.rule_version"
-        if mode == "rules" else "NULL AS ml_placeholder"
-    )
-    assessment_join = (
-        """LEFT JOIN risk_assessment AS r ON r.assessment_id = (
-            SELECT MAX(assessment_id) FROM risk_assessment
-            WHERE device_id = d.device_id
-        )""" if mode == "rules" else ""
-    )
+def load_devices(connection, scan_id: int) -> list[dict]:
     rows = connection.execute(
-        f"""
+        """
         WITH services AS (
             SELECT device_id,
                    COUNT(*) AS service_count,
@@ -90,14 +102,12 @@ def load_devices(connection, scan_id: int, mode: str = "rules") -> list[dict]:
             FROM service_observation
             GROUP BY device_id
         )
-        SELECT d.device_id, d.ip_address, d.vendor, d.device_type,
+        SELECT d.device_id, d.ip_address, d.mac_address, d.vendor, d.device_type,
                d.identity_confidence,
                COALESCE(s.service_count, 0) AS service_count,
-               s.service_summary,
-               {assessment_columns}
+               s.service_summary
         FROM device_observation AS d
         LEFT JOIN services AS s ON s.device_id = d.device_id
-        {assessment_join}
         WHERE d.scan_id = ?
         ORDER BY d.ip_address
         """,
@@ -110,15 +120,8 @@ def load_devices(connection, scan_id: int, mode: str = "rules") -> list[dict]:
             "WHERE device_id = ? ORDER BY port, protocol, service_name",
             (device["device_id"],),
         )]
-        device["display_vendor"], device["display_device_type"] = (
-            infer_device_identity(device)
-        )
+        device.update(describe_device_identity(device))
     return devices
-
-
-def priority_counts(devices: list[dict]) -> dict[str, int]:
-    counts = Counter(device["priority"] for device in devices)
-    return {priority: counts[priority] for priority in PRIORITIES}
 
 
 def ml_counts(devices: list[dict]) -> dict[str, int]:

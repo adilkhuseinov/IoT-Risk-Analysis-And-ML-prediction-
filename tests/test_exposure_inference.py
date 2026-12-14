@@ -13,7 +13,7 @@ def device(ip, observed):
     return {"ip_address": ip, "services": services}
 
 
-def test_reviewed_profile_and_scope_boundaries():
+def test_reviewed_candidate_and_insufficient_evidence():
     with open("data/exposure_review_scan_14_working.csv", newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
     supported = next(row for row in rows if row["risk_level"] == "high")
@@ -22,13 +22,25 @@ def test_reviewed_profile_and_scope_boundaries():
     result = experimental_exposure(SCAN, host)
     assert result["status"] == "available"
     assert result["prediction"] in {"low", "medium", "high"}
-    assert result["model_version"] == "scan-exposure-rf-v3-reviewed"
-    assert "Seen lab profile" in result["reason"]
+    assert result["model_version"] == "scan-exposure-rf-v4-reviewed"
+    assert "Matches a reviewed lab profile" in result["reason"]
 
     assert experimental_exposure(SCAN, device(excluded["ip_address"], excluded["observed_services"]))["status"] == "unavailable"
     changed = device(supported["ip_address"], supported["observed_services"])
     changed["services"][0]["service_name"] = "unknown"
-    assert "differ" in experimental_exposure(SCAN, changed)["reason"]
-    assert experimental_exposure(SCAN, {**host, "ip_address": "172.28.0.240"})["status"] == "unavailable"
-    assert experimental_exposure({**SCAN, "target_range": "10.100.0.0/16"}, host)["status"] == "unavailable"
-    assert experimental_exposure({**SCAN, "scan_mode": "demo"}, host)["status"] == "unavailable"
+    assert experimental_exposure(SCAN, changed)["status"] == "unavailable"
+    supported_change = device(supported["ip_address"], supported["observed_services"])
+    supported_change["services"].append({"port": 443, "protocol": "tcp", "service_name": "https"})
+    assert experimental_exposure(SCAN, supported_change)["status"] == "candidate"
+    for new_scan, new_host in (
+        (SCAN, {**host, "ip_address": "172.28.0.240"}),
+        ({**SCAN, "target_range": "10.100.0.0/16"}, host),
+        ({**SCAN, "scan_mode": "demo"}, host),
+    ):
+        candidate = experimental_exposure(new_scan, new_host)
+        assert candidate["status"] == "candidate"
+        assert candidate["prediction"] in {"low", "medium", "high"}
+        assert "not been validated" in candidate["reason"]
+    assert experimental_exposure(SCAN, {**host, "services": []})["status"] == "unavailable"
+    assert experimental_exposure(SCAN, device("172.28.0.240", "1883/tcp mqtt"))["status"] == "unavailable"
+    assert experimental_exposure(SCAN, device("172.28.0.240", "443/udp https"))["status"] == "unavailable"

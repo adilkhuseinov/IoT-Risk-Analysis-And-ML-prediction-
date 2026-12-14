@@ -23,7 +23,7 @@ def test_login_role_guard_csrf_and_scan_scope(tmp_path, monkeypatch):
     assert response.status_code == 302
     assert client.get("/").status_code == 200
     assert client.get("/scan").status_code == 403
-    assert client.get("/export.csv").status_code == 404
+    assert client.get("/export.csv").status_code == 405
 
     with client.session_transaction() as session:
         token = session["csrf_token"]
@@ -49,3 +49,14 @@ def test_login_role_guard_csrf_and_scan_scope(tmp_path, monkeypatch):
     }, follow_redirects=True)
     assert response.status_code == 200
     assert b"outside the configured approved scan ranges" in response.data
+
+    scanned_targets = []
+    monkeypatch.setattr(
+        "app.web.save_real_scan",
+        lambda user_id, target: scanned_targets.append(target) or 123,
+    )
+    response = client.post("/scan", data={
+        "target_range": "172.28.0.200", "confirmed": "yes", "csrf_token": token,
+    })
+    assert response.status_code == 302
+    assert scanned_targets == ["172.28.0.200/32"]

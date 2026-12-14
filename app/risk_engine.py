@@ -1,4 +1,4 @@
-RISK_RULE_VERSION = "rules-v1"
+RISK_RULE_VERSION = "rules-v2"
 
 
 def assess_device(device: dict, services: list[dict]) -> dict:
@@ -92,7 +92,7 @@ def assess_device(device: dict, services: list[dict]) -> dict:
     if not reasons:
         reasons.append("No high-risk exposure indicators were detected.")
 
-    if not services and confidence is not None and confidence < 0.5:
+    if not services:
         risk_level = "unknown"
     elif score >= 4:
         risk_level = "high"

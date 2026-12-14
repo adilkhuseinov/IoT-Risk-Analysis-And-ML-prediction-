@@ -1,0 +1,85 @@
+{
+  "status": "human_review_complete",
+  "model_version": "scan-exposure-rf-v4-reviewed",
+  "source_file": "data/exposure_review_scan_14_working.csv",
+  "source_sha256": "5ff922736bf16c1ea94f801a066f89e9680d4ea6623ed9a0d425494923d9a63f",
+  "scan_id": 14,
+  "source_type": "simulated",
+  "profile_count": 21,
+  "class_counts": {
+    "medium": 8,
+    "high": 8,
+    "low": 5
+  },
+  "feature_columns": [
+    "service_count",
+    "has_telnet",
+    "has_ftp",
+    "has_http",
+    "has_https",
+    "has_mqtts",
+    "has_remote_admin",
+    "insecure_service_count"
+  ],
+  "validation": "leave_one_profile_out",
+  "accuracy": 0.8095238095238095,
+  "balanced_accuracy": 0.8333333333333334,
+  "classification_report": {
+    "low": {
+      "precision": 0.7142857142857143,
+      "recall": 1.0,
+      "f1-score": 0.8333333333333334,
+      "support": 5.0
+    },
+    "medium": {
+      "precision": 0.75,
+      "recall": 0.75,
+      "f1-score": 0.75,
+      "support": 8.0
+    },
+    "high": {
+      "precision": 1.0,
+      "recall": 0.75,
+      "f1-score": 0.8571428571428571,
+      "support": 8.0
+    },
+    "accuracy": 0.8095238095238095,
+    "macro avg": {
+      "precision": 0.8214285714285715,
+      "recall": 0.8333333333333334,
+      "f1-score": 0.8134920634920636,
+      "support": 21.0
+    },
+    "weighted avg": {
+      "precision": 0.836734693877551,
+      "recall": 0.8095238095238095,
+      "f1-score": 0.8106575963718822,
+      "support": 21.0
+    }
+  },
+  "confusion_matrix_labels": [
+    "low",
+    "medium",
+    "high"
+  ],
+  "confusion_matrix": [
+    [
+      5,
+      0,
+      0
+    ],
+    [
+      2,
+      6,
+      0
+    ],
+    [
+      0,
+      2,
+      6
+    ]
+  ],
+  "scikit_learn_version": "1.9.1",
+  "comparison_file": "data/model_comparison_v2.json",
+  "interpretation": "Internal policy-reproduction check on one simulated Docker lab. insecure_service_count summarises the same indicators the labels use, so this is not a real-device accuracy estimate."
+}

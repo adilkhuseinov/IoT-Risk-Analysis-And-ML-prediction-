@@ -1,0 +1,544 @@
+{
+  "experiment": "exposure-model-comparison-v2",
+  "data_file": "data/exposure_review_scan_14_working.csv",
+  "profiles": 21,
+  "class_counts": {
+    "medium": 8,
+    "high": 8,
+    "low": 5
+  },
+  "validation": "leave_one_profile_out",
+  "scikit_learn_version": "1.9.1",
+  "process_peak_rss_mib": 162.703125,
+  "timing_repeats": 200,
+  "rule_baseline": {
+    "accuracy": 1.0,
+    "balanced_accuracy": 1.0,
+    "macro_f1": 1.0,
+    "per_class": {
+      "low": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 5
+      },
+      "medium": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 8
+      },
+      "high": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 8
+      }
+    },
+    "confusion_matrix": [
+      [
+        5,
+        0,
+        0
+      ],
+      [
+        0,
+        8,
+        0
+      ],
+      [
+        0,
+        0,
+        8
+      ]
+    ],
+    "resources": {
+      "training_time_ms": 0.0,
+      "peak_training_memory_kib": 0.0,
+      "serialised_size_kib": 0.0,
+      "single_prediction": {
+        "median_ms": 0.0029583461582660675,
+        "p95_ms": 0.0032079406082630157
+      }
+    }
+  },
+  "feature_sets": {
+    "v3_7_features": {
+      "features": [
+        "service_count",
+        "has_telnet",
+        "has_ftp",
+        "has_http",
+        "has_https",
+        "has_mqtts",
+        "has_remote_admin"
+      ],
+      "results": {
+        "decision_tree": {
+          "accuracy": 0.5714285714285714,
+          "balanced_accuracy": 0.6,
+          "macro_f1": 0.5802197802197803,
+          "per_class": {
+            "low": {
+              "precision": 0.4444444444444444,
+              "recall": 0.8,
+              "f1": 0.5714285714285714,
+              "support": 5
+            },
+            "medium": {
+              "precision": 0.42857142857142855,
+              "recall": 0.375,
+              "f1": 0.4,
+              "support": 8
+            },
+            "high": {
+              "precision": 1.0,
+              "recall": 0.625,
+              "f1": 0.7692307692307693,
+              "support": 8
+            }
+          },
+          "confusion_matrix": [
+            [
+              4,
+              1,
+              0
+            ],
+            [
+              5,
+              3,
+              0
+            ],
+            [
+              0,
+              3,
+              5
+            ]
+          ],
+          "resources": {
+            "training_time_ms": 3.337457776069641,
+            "peak_training_memory_kib": 19.169921875,
+            "serialised_size_kib": 2.7197265625,
+            "single_prediction": {
+              "median_ms": 0.17527095042169094,
+              "p95_ms": 0.1809578388929367
+            }
+          },
+          "structure": {
+            "depth": 4,
+            "leaves": 6,
+            "rules_text": "|--- has_telnet <= 0.50\n|   |--- has_mqtts <= 0.50\n|   |   |--- has_http <= 0.50\n|   |   |   |--- has_remote_admin <= 0.50\n|   |   |   |   |--- class: low\n|   |   |   |--- has_remote_admin >  0.50\n|   |   |   |   |--- class: medium\n|   |   |--- has_http >  0.50\n|   |   |   |--- has_ftp <= 0.50\n|   |   |   |   |--- class: medium\n|   |   |   |--- has_ftp >  0.50\n|   |   |   |   |--- class: high\n|   |--- has_mqtts >  0.50\n|   |   |--- class: low\n|--- has_telnet >  0.50\n|   |--- class: high\n",
+            "feature_importance": {
+              "service_count": 0.0,
+              "has_telnet": 0.34975617958634586,
+              "has_ftp": 0.12460063897763583,
+              "has_http": 0.11925021648632543,
+              "has_https": 0.0,
+              "has_mqtts": 0.2867015443933145,
+              "has_remote_admin": 0.11969142055637819
+            }
+          }
+        },
+        "random_forest": {
+          "accuracy": 0.7142857142857143,
+          "balanced_accuracy": 0.725,
+          "macro_f1": 0.7269841269841271,
+          "per_class": {
+            "low": {
+              "precision": 0.8,
+              "recall": 0.8,
+              "f1": 0.8,
+              "support": 5
+            },
+            "medium": {
+              "precision": 0.6,
+              "recall": 0.75,
+              "f1": 0.6666666666666666,
+              "support": 8
+            },
+            "high": {
+              "precision": 0.8333333333333334,
+              "recall": 0.625,
+              "f1": 0.7142857142857143,
+              "support": 8
+            }
+          },
+          "confusion_matrix": [
+            [
+              4,
+              1,
+              0
+            ],
+            [
+              1,
+              6,
+              1
+            ],
+            [
+              0,
+              3,
+              5
+            ]
+          ],
+          "resources": {
+            "training_time_ms": 747.0197919756174,
+            "peak_training_memory_kib": 163.6884765625,
+            "serialised_size_kib": 315.0478515625,
+            "single_prediction": {
+              "median_ms": 4.695958457887173,
+              "p95_ms": 4.913875367492437
+            }
+          },
+          "structure": {
+            "trees": 200,
+            "feature_importance": {
+              "service_count": 0.12482024662948937,
+              "has_telnet": 0.1736268133097455,
+              "has_ftp": 0.12308426926355322,
+              "has_http": 0.1529551263879796,
+              "has_https": 0.13179542344069117,
+              "has_mqtts": 0.17780038738233833,
+              "has_remote_admin": 0.11591773358620282
+            }
+          }
+        }
+      }
+    },
+    "v4_8_features": {
+      "features": [
+        "service_count",
+        "has_telnet",
+        "has_ftp",
+        "has_http",
+        "has_https",
+        "has_mqtts",
+        "has_remote_admin",
+        "insecure_service_count"
+      ],
+      "results": {
+        "decision_tree": {
+          "accuracy": 0.9047619047619048,
+          "balanced_accuracy": 0.9166666666666666,
+          "macro_f1": 0.9153439153439153,
+          "per_class": {
+            "low": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 5
+            },
+            "medium": {
+              "precision": 0.8,
+              "recall": 1.0,
+              "f1": 0.8888888888888888,
+              "support": 8
+            },
+            "high": {
+              "precision": 1.0,
+              "recall": 0.75,
+              "f1": 0.8571428571428571,
+              "support": 8
+            }
+          },
+          "confusion_matrix": [
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              0,
+              8,
+              0
+            ],
+            [
+              0,
+              2,
+              6
+            ]
+          ],
+          "resources": {
+            "training_time_ms": 3.202209249138832,
+            "peak_training_memory_kib": 19.279296875,
+            "serialised_size_kib": 2.7353515625,
+            "single_prediction": {
+              "median_ms": 0.171625055372715,
+              "p95_ms": 0.17658434808254242
+            }
+          },
+          "structure": {
+            "depth": 4,
+            "leaves": 6,
+            "rules_text": "|--- insecure_service_count <= 0.50\n|   |--- has_remote_admin <= 0.50\n|   |   |--- class: low\n|   |--- has_remote_admin >  0.50\n|   |   |--- class: medium\n|--- insecure_service_count >  0.50\n|   |--- has_telnet <= 0.50\n|   |   |--- insecure_service_count <= 1.50\n|   |   |   |--- has_remote_admin <= 0.50\n|   |   |   |   |--- class: medium\n|   |   |   |--- has_remote_admin >  0.50\n|   |   |   |   |--- class: high\n|   |   |--- insecure_service_count >  1.50\n|   |   |   |--- class: high\n|   |--- has_telnet >  0.50\n|   |   |--- class: high\n",
+            "feature_importance": {
+              "service_count": 0.0,
+              "has_telnet": 0.15024038461538436,
+              "has_ftp": 0.0,
+              "has_http": 0.0,
+              "has_https": 0.0,
+              "has_mqtts": 0.0,
+              "has_remote_admin": 0.37689393939393956,
+              "insecure_service_count": 0.472865675990676
+            }
+          }
+        },
+        "random_forest": {
+          "accuracy": 0.8095238095238095,
+          "balanced_accuracy": 0.8333333333333334,
+          "macro_f1": 0.8134920634920636,
+          "per_class": {
+            "low": {
+              "precision": 0.7142857142857143,
+              "recall": 1.0,
+              "f1": 0.8333333333333334,
+              "support": 5
+            },
+            "medium": {
+              "precision": 0.75,
+              "recall": 0.75,
+              "f1": 0.75,
+              "support": 8
+            },
+            "high": {
+              "precision": 1.0,
+              "recall": 0.75,
+              "f1": 0.8571428571428571,
+              "support": 8
+            }
+          },
+          "confusion_matrix": [
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              2,
+              6,
+              0
+            ],
+            [
+              0,
+              2,
+              6
+            ]
+          ],
+          "resources": {
+            "training_time_ms": 745.5225000157952,
+            "peak_training_memory_kib": 160.173828125,
+            "serialised_size_kib": 299.7822265625,
+            "single_prediction": {
+              "median_ms": 4.75364550948143,
+              "p95_ms": 4.959709011018276
+            }
+          },
+          "structure": {
+            "trees": 200,
+            "feature_importance": {
+              "service_count": 0.08309157785633468,
+              "has_telnet": 0.14386338135101231,
+              "has_ftp": 0.07740707313355988,
+              "has_http": 0.08051654956674457,
+              "has_https": 0.09536982759562554,
+              "has_mqtts": 0.11839079039707899,
+              "has_remote_admin": 0.13245394220191453,
+              "insecure_service_count": 0.26890685789772945
+            }
+          }
+        }
+      }
+    }
+  },
+  "per_profile_predictions": [
+    {
+      "profile_id": "lab-http-only",
+      "label": "medium",
+      "rule_baseline": "medium",
+      "decision_tree_v3_7_features": "medium",
+      "random_forest_v3_7_features": "medium",
+      "decision_tree_v4_8_features": "medium",
+      "random_forest_v4_8_features": "medium"
+    },
+    {
+      "profile_id": "lab-telnet-only",
+      "label": "high",
+      "rule_baseline": "high",
+      "decision_tree_v3_7_features": "high",
+      "random_forest_v3_7_features": "high",
+      "decision_tree_v4_8_features": "medium",
+      "random_forest_v4_8_features": "high"
+    },
+    {
+      "profile_id": "lab-ftp-disabled",
+      "label": "medium",
+      "rule_baseline": "medium",
+      "decision_tree_v3_7_features": "low",
+      "random_forest_v3_7_features": "medium",
+      "decision_tree_v4_8_features": "medium",
+      "random_forest_v4_8_features": "medium"
+    },
+    {
+      "profile_id": "lab-telnet-http",
+      "label": "high",
+      "rule_baseline": "high",
+      "decision_tree_v3_7_features": "high",
+      "random_forest_v3_7_features": "high",
+      "decision_tree_v4_8_features": "high",
+      "random_forest_v4_8_features": "high"
+    },
+    {
+      "profile_id": "lab-https-only",
+      "label": "low",
+      "rule_baseline": "low",
+      "decision_tree_v3_7_features": "low",
+      "random_forest_v3_7_features": "low",
+      "decision_tree_v4_8_features": "low",
+      "random_forest_v4_8_features": "low"
+    },
+    {
+      "profile_id": "lab-ssh-only",
+      "label": "medium",
+      "rule_baseline": "medium",
+      "decision_tree_v3_7_features": "low",
+      "random_forest_v3_7_features": "medium",
+      "decision_tree_v4_8_features": "medium",
+      "random_forest_v4_8_features": "low"
+    },
+    {
+      "profile_id": "lab-http-https",
+      "label": "medium",
+      "rule_baseline": "medium",
+      "decision_tree_v3_7_features": "medium",
+      "random_forest_v3_7_features": "medium",
+      "decision_tree_v4_8_features": "medium",
+      "random_forest_v4_8_features": "medium"
+    },
+    {
+      "profile_id": "lab-ftp-http",
+      "label": "high",
+      "rule_baseline": "high",
+      "decision_tree_v3_7_features": "medium",
+      "random_forest_v3_7_features": "medium",
+      "decision_tree_v4_8_features": "high",
+      "random_forest_v4_8_features": "high"
+    },
+    {
+      "profile_id": "lab-ftp-telnet",
+      "label": "high",
+      "rule_baseline": "high",
+      "decision_tree_v3_7_features": "high",
+      "random_forest_v3_7_features": "high",
+      "decision_tree_v4_8_features": "high",
+      "random_forest_v4_8_features": "high"
+    },
+    {
+      "profile_id": "lab-ssh-https",
+      "label": "medium",
+      "rule_baseline": "medium",
+      "decision_tree_v3_7_features": "low",
+      "random_forest_v3_7_features": "medium",
+      "decision_tree_v4_8_features": "medium",
+      "random_forest_v4_8_features": "low"
+    },
+    {
+      "profile_id": "lab-dual-https",
+      "label": "low",
+      "rule_baseline": "low",
+      "decision_tree_v3_7_features": "medium",
+      "random_forest_v3_7_features": "medium",
+      "decision_tree_v4_8_features": "low",
+      "random_forest_v4_8_features": "low"
+    },
+    {
+      "profile_id": "lab-ssh-http",
+      "label": "high",
+      "rule_baseline": "high",
+      "decision_tree_v3_7_features": "medium",
+      "random_forest_v3_7_features": "medium",
+      "decision_tree_v4_8_features": "medium",
+      "random_forest_v4_8_features": "medium"
+    },
+    {
+      "profile_id": "lab-dual-http",
+      "label": "medium",
+      "rule_baseline": "medium",
+      "decision_tree_v3_7_features": "medium",
+      "random_forest_v3_7_features": "high",
+      "decision_tree_v4_8_features": "medium",
+      "random_forest_v4_8_features": "medium"
+    },
+    {
+      "profile_id": "lab-ftp-https",
+      "label": "medium",
+      "rule_baseline": "medium",
+      "decision_tree_v3_7_features": "low",
+      "random_forest_v3_7_features": "low",
+      "decision_tree_v4_8_features": "medium",
+      "random_forest_v4_8_features": "medium"
+    },
+    {
+      "profile_id": "lab-ssh-telnet",
+      "label": "high",
+      "rule_baseline": "high",
+      "decision_tree_v3_7_features": "high",
+      "random_forest_v3_7_features": "high",
+      "decision_tree_v4_8_features": "high",
+      "random_forest_v4_8_features": "high"
+    },
+    {
+      "profile_id": "lab-ftp-webtls",
+      "label": "high",
+      "rule_baseline": "high",
+      "decision_tree_v3_7_features": "medium",
+      "random_forest_v3_7_features": "medium",
+      "decision_tree_v4_8_features": "high",
+      "random_forest_v4_8_features": "medium"
+    },
+    {
+      "profile_id": "lab-ftp-webtel",
+      "label": "high",
+      "rule_baseline": "high",
+      "decision_tree_v3_7_features": "high",
+      "random_forest_v3_7_features": "high",
+      "decision_tree_v4_8_features": "high",
+      "random_forest_v4_8_features": "high"
+    },
+    {
+      "profile_id": "lab-ssh-dualtls",
+      "label": "medium",
+      "rule_baseline": "medium",
+      "decision_tree_v3_7_features": "low",
+      "random_forest_v3_7_features": "medium",
+      "decision_tree_v4_8_features": "medium",
+      "random_forest_v4_8_features": "medium"
+    },
+    {
+      "profile_id": "lab-mqtts-only",
+      "label": "low",
+      "rule_baseline": "low",
+      "decision_tree_v3_7_features": "low",
+      "random_forest_v3_7_features": "low",
+      "decision_tree_v4_8_features": "low",
+      "random_forest_v4_8_features": "low"
+    },
+    {
+      "profile_id": "lab-https-mqtts",
+      "label": "low",
+      "rule_baseline": "low",
+      "decision_tree_v3_7_features": "low",
+      "random_forest_v3_7_features": "low",
+      "decision_tree_v4_8_features": "low",
+      "random_forest_v4_8_features": "low"
+    },
+    {
+      "profile_id": "lab-dualhttps-mqtts",
+      "label": "low",
+      "rule_baseline": "low",
+      "decision_tree_v3_7_features": "low",
+      "random_forest_v3_7_features": "low",
+      "decision_tree_v4_8_features": "low",
+      "random_forest_v4_8_features": "low"
+    }
+  ],
+  "interpretation": "Internal lab policy-reproduction comparison on 21 profiles. Labels and features derive from the same observed service indicators, so the rule baseline is expected to score highly; insecure_service_count summarises the same indicators the labels use. Differences of two or three profiles are within noise. Not a real-device accuracy estimate."
+}

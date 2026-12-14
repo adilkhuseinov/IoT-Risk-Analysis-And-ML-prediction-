@@ -9,6 +9,7 @@ from pathlib import Path
 
 import joblib
 import pandas as pd
+import sklearn
 
 from app.database import DATA_DIR, get_connection
 
@@ -19,9 +20,8 @@ NUMERIC_FEATURES = ["src_port", "dst_port", "duration", "src_bytes", "dst_bytes"
 CATEGORICAL_FEATURES = ["proto", "service", "conn_state", "ssl_version",
                         "http_method", "http_version"]
 FEATURES = NUMERIC_FEATURES + CATEGORICAL_FEATURES
-ARTIFACT = DATA_DIR / "ton_iot_attack_multiclass_v1.joblib"
-METRICS = DATA_DIR / "ton_iot_attack_multiclass_v1_metrics.json"
-LOG_NAMES = ("conn.log", "dns.log", "http.log", "ssl.log")
+ARTIFACT = DATA_DIR / "ton_iot_attack_multiclass_v4.joblib"
+METRICS = DATA_DIR / "ton_iot_attack_multiclass_v4_metrics.json"
 
 
 @lru_cache(maxsize=1)
@@ -32,6 +32,7 @@ def model_bundle() -> tuple[dict, dict]:
     bundle = joblib.load(ARTIFACT)
     if (bundle["features"] != FEATURES or metrics["feature_columns"] != FEATURES
             or bundle["model_version"] != metrics["model_version"]
+            or sklearn.__version__ != metrics["scikit_learn_version"]
             or set(bundle["pipeline"].classes_) != set(metrics["categories"])):
         raise ValueError("Attack model schema or category mismatch")
     return bundle, metrics
@@ -78,10 +79,8 @@ def resolve_log_dir(root: Path, selection: str) -> Path:
 
 def capture_digest(directory: Path) -> str:
     digest = hashlib.sha256()
-    for name in LOG_NAMES:
-        path = directory / name
-        if not path.exists():
-            continue
+    for path in sorted(directory.glob("*.log")):
+        name = path.name
         if not path.is_file() or path.is_symlink():
             raise ValueError(f"Invalid {name}")
         digest.update(name.encode("ascii") + b"\0")
@@ -112,6 +111,14 @@ def infer_rows(rows: list[dict]) -> tuple[list[dict], str]:
             and class_score >= confidence_threshold
             and bool(metrics["per_category"][category]["supported"])
         )
+        if supported:
+            reason = "Internal evaluation gate passed; verify the suspected attack before acting."
+        elif not compatible:
+            reason = "Input has categorical values absent from training."
+        elif class_score < confidence_threshold:
+            reason = f"Class score below the {confidence_threshold:.2f} display threshold."
+        else:
+            reason = "This category did not pass the internal evaluation gate."
         results.append({
             "uid": row["uid"], "start_time_utc": row["start_time_utc"],
             "src_ip": row["src_ip"], "dst_ip": row["dst_ip"],
@@ -119,10 +126,7 @@ def infer_rows(rows: list[dict]) -> tuple[list[dict], str]:
             "raw_category": category, "category": category if supported else None,
             "status": "supported" if supported else "unavailable",
             "class_score": class_score,
-            "reason": ("Internal evaluation gate passed; verify the suspected attack before acting."
-                       if supported else ("Input has categorical values absent from training."
-                                          if not compatible else
-                                          "This category did not pass the internal evaluation gate.")),
+            "reason": reason,
         })
     return results, bundle["model_version"]
 

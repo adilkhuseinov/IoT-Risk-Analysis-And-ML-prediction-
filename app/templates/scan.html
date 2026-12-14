@@ -4,9 +4,9 @@
 <div class="two-column">
   <form class="panel form-panel" method="post" action="{{ url_for('scan_page') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label for="target_range">Private IPv4 target</label>
+    <label for="target_range">Private IPv4 address or range</label>
     <input id="target_range" name="target_range" value="{{ request.form.get('target_range', default_target) }}" inputmode="text" spellcheck="false" required aria-describedby="scope-help">
-    <p id="scope-help" class="help-text">Configured range{% if allowed_networks|length != 1 %}s{% endif %}: {{ allowed_networks|join(', ') }}. Targets outside these ranges are rejected.</p>
+    <p id="scope-help" class="help-text">Enter one device IP (for example, 172.28.0.200) or a network range (for example, 172.28.0.0/24). Configured range{% if allowed_networks|length != 1 %}s{% endif %}: {{ allowed_networks|join(', ') }}. Targets outside these ranges are rejected.</p>
     <label class="checkbox-row"><input type="checkbox" name="confirmed" value="yes" required> <span>I confirm that I am authorised to scan this target.</span></label>
     <button class="button button-primary" type="submit">Run scan</button>
   </form>

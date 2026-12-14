@@ -34,7 +34,7 @@ def main():
     scan = {"target_range": "172.28.0.0/24", "scan_mode": "nmap"}
     results = [experimental_exposure(scan, host) for host in load_devices(connection, 14)]
     available = sum(result["status"] == "available" for result in results)
-    print("Scan 14 v3 scope: available", available, "unavailable", len(results) - available)
+    print("Scan 14 v4 scope: available", available, "unavailable", len(results) - available)
     assert (available, len(results) - available) == (21, 2)
 
     app = create_app({"TESTING": True, "SECRET_KEY": "vm-verification-only"})
@@ -47,34 +47,45 @@ def main():
         ml_response = client.get("/?mode=ml&scan_id=14")
         assert ml_response.status_code == 200
         assert b"Experimental ML exposure" in ml_response.data
-        assert b"Seen lab profile; internal experiment" in ml_response.data
+        assert b"Observed model inputs" in ml_response.data
+        assert b"Class score" in ml_response.data
         assert b"Unavailable" in ml_response.data
+        assert b"Rule priorities" not in ml_response.data
         assert b"Rule explanation" not in ml_response.data
-        assert b"rules-v1" not in ml_response.data
-        rule_response = client.get("/?mode=rules&scan_id=14")
-        assert rule_response.status_code == 200
-        assert b"Rule explanation" in rule_response.data
-        assert b"scan-exposure-rf-v3-reviewed" not in rule_response.data
+        legacy_response = client.get("/?mode=rules&scan_id=14")
+        assert legacy_response.status_code == 200
+        assert b"Experimental ML exposure" in legacy_response.data
+        assert b"Rule priorities" not in legacy_response.data
         assert client.get("/inventory?mode=ml&scan_id=14").status_code == 200
-        assert client.get("/history").status_code == 200
+        history_response = client.get("/history")
+        assert history_response.status_code == 200
+        assert b"Compare with" in history_response.data
+        if len(scans) >= 2 and scans[0][1:] == scans[1][1:]:
+            comparison = client.get(f"/compare?scan_id={scans[0][0]}&previous_id={scans[1][0]}")
+            assert comparison.status_code == 200
+            assert b"Compare scans" in comparison.data
         attack_response = client.get("/?mode=attack")
         assert attack_response.status_code == 200
         assert b"Attack analysis" in attack_response.data
+        assert b"ton-iot-attack-rf-v4-source-only" in attack_response.data
         assert (b"Import saved lab capture" in attack_response.data) == (role == "admin")
         assert client.get("/scan").status_code == (200 if role == "admin" else 403)
-        ml_csv = client.get("/export.csv?mode=ml&scan_id=14")
-        rules_csv = client.get("/export.csv?mode=rules&scan_id=14")
-        assert ml_csv.status_code == rules_csv.status_code == 200
+        with client.session_transaction() as session:
+            token = session["csrf_token"]
+        ml_csv = client.post("/export.csv", data={
+            "csrf_token": token, "mode": "ml", "scan_id": 14, "confirmed": "yes",
+        })
+        assert ml_csv.status_code == 200
         records = list(csv.DictReader(io.StringIO(ml_csv.get_data(as_text=True))))
-        rule_records = list(csv.DictReader(io.StringIO(rules_csv.get_data(as_text=True))))
-        assert len(records) == len(rule_records) == 23
+        assert len({row["ip_address"] for row in records}) == 23
         assert "experimental_ml_exposure" in records[0]
         assert "rule_priority" not in records[0]
-        assert "rule_priority" in rule_records[0]
-        assert "experimental_ml_exposure" not in rule_records[0]
-        assert sum(row["experimental_ml_status"] == "available" for row in records) == 21
-        assert sum(row["experimental_ml_exposure"] == "unavailable" for row in records) == 2
-        print(f"{role} {name}: both dashboards, inventory, history, mode-specific CSV OK; {len(records)} hosts")
+        assert "advice_evidence" in records[0]
+        assert len({row["ip_address"] for row in records
+                    if row["experimental_ml_status"] == "available"}) == 21
+        assert len({row["ip_address"] for row in records
+                    if row["experimental_ml_exposure"] == "unavailable"}) == 2
+        print(f"{role} {name}: ML dashboard, attack view, inventory, history, complete CSV OK; 23 hosts")
 
     server = subprocess.Popen(
         [str(ROOT / ".venv/bin/python"), "-m", "flask", "--app", "app.main",

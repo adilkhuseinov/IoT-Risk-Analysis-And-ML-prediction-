@@ -2,7 +2,8 @@ from datetime import datetime, timezone
 from app.real_scanner import run_real_scan
 from app.database import get_connection
 from app.demo_scanner import run_demo_scan
-from app.risk_engine import assess_device
+from app.exposure_inference import experimental_exposure
+from app.assessment_store import record_assessment
 
 
 def _save_scan(
@@ -92,51 +93,9 @@ def _save_scan(
                     ),
                 )
 
-            rule_assessment = assess_device(
-                device,
-                device["services"],
-            )
-
-            rule_cursor = connection.execute(
-                """
-                INSERT INTO risk_assessment (
-                    device_id,
-                    risk_level,
-                    confidence,
-                    explanation,
-                    rule_version
-                )
-                VALUES (?, ?, ?, ?, ?)
-                """,
-                (
-                    device_id,
-                    rule_assessment["risk_level"],
-                    rule_assessment["confidence"],
-                    rule_assessment["explanation"],
-                    rule_assessment["rule_version"],
-                ),
-            )
-
-            assessment_id = rule_cursor.lastrowid
-
-            for recommendation in rule_assessment["recommendations"]:
-                connection.execute(
-                    """
-                    INSERT INTO recommendation (
-                        assessment_id,
-                        message,
-                        priority,
-                        requires_confirmation
-                    )
-                    VALUES (?, ?, ?, ?)
-                    """,
-                    (
-                        assessment_id,
-                        recommendation["message"],
-                        recommendation["priority"],
-                        recommendation["requires_confirmation"],
-                    ),
-                )
+            result = experimental_exposure({"target_range": scan["target_range"],
+                                            "scan_mode": scan_mode}, device)
+            record_assessment(connection, device_id, result)
 
         connection.execute(
             """
@@ -150,7 +109,7 @@ def _save_scan(
             (
                 user_id,
                 f"{scan_mode}_scan_completed",
-                f"Completed {scan_mode} scan for {target_range}",
+                f"scan_id={scan_id}",
             ),
         )
     return scan_id

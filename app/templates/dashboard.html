@@ -3,14 +3,18 @@
 <div class="page-heading">
   <div>
     <p class="eyebrow">Evidence workspace</p>
-    <h1>{{ ('ML exposure' if mode == 'ml' else 'Rule priority') ~ (' inventory' if inventory_only else ' dashboard') }}</h1>
-    <p class="lede">Review one recorded scan at a time using the selected assessment method.</p>
+    <h1>{{ 'ML exposure inventory' if inventory_only else 'ML exposure dashboard' }}</h1>
+    <p class="lede">Review experimental exposure estimates and their observed service evidence.</p>
   </div>
-  {% if scan %}<a class="button button-secondary" href="{{ url_for('export_csv', scan_id=scan.scan_id, mode=mode) }}">Export {{ 'ML' if mode == 'ml' else 'rule' }} CSV</a>{% endif %}
+  {% if scan %}<form method="post" action="{{ url_for('export_csv') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="mode" value="ml"><input type="hidden" name="scan_id" value="{{ scan.scan_id }}">
+    <label class="checkbox-row"><input type="checkbox" name="confirmed" value="yes" required> I understand exported advice may include changes that interrupt a device or service; I will review those with its owner before acting.</label>
+    <button class="button button-secondary" type="submit">Export complete ML CSV</button>
+  </form>{% endif %}
 </div>
 <nav class="assessment-switch" aria-label="Assessment method">
-  <a href="{{ url_for('dashboard', mode='rules', scan_id=scan.scan_id) if scan else url_for('dashboard', mode='rules') }}" {% if mode == 'rules' %}aria-current="page"{% endif %}>Rule priorities</a>
-  <a href="{{ url_for('dashboard', mode='ml', scan_id=scan.scan_id) if scan else url_for('dashboard', mode='ml') }}" {% if mode == 'ml' %}aria-current="page"{% endif %}>Experimental ML exposure</a>
+  <a href="{{ url_for('dashboard', mode='ml', scan_id=scan.scan_id) if scan else url_for('dashboard', mode='ml') }}" aria-current="page">Experimental ML exposure</a>
   <a href="{{ url_for('dashboard', mode='attack') }}">Attack analysis</a>
 </nav>
 
@@ -34,21 +38,22 @@
     </form>
     <p class="context-meta">{{ scan.scan_mode }} scan · Completed {{ readable_time(scan.completed_at) }}</p>
   </section>
+  <p class="detail-note">Low, Medium and High include experimental estimates for service patterns outside the reviewed lab profiles. Their class scores are uncalibrated and have no real-device accuracy estimate.</p>
 
   {% if not inventory_only %}
   <section class="metric-grid" aria-label="Selected scan summary">
     <div class="metric-card"><span class="metric-label">Observed hosts</span><strong>{{ counts.values()|sum }}</strong><span class="metric-note">In scan #{{ scan.scan_id }}</span></div>
-    <div class="metric-card"><span class="metric-label">High</span><strong>{{ counts.high }}</strong><span class="metric-note">{{ 'ML exposure' if mode == 'ml' else 'Rule priority' }}</span></div>
-    <div class="metric-card"><span class="metric-label">Medium</span><strong>{{ counts.medium }}</strong><span class="metric-note">{{ 'ML exposure' if mode == 'ml' else 'Rule priority' }}</span></div>
-    <div class="metric-card"><span class="metric-label">{{ 'Unavailable' if mode == 'ml' else 'Unknown' }}</span><strong>{{ counts.unavailable if mode == 'ml' else counts.unknown }}</strong><span class="metric-note">{{ 'Outside reviewed v3 scope' if mode == 'ml' else 'Evidence incomplete' }}</span></div>
-    <div class="metric-card"><span class="metric-label">Low</span><strong>{{ counts.low }}</strong><span class="metric-note">{{ 'ML exposure' if mode == 'ml' else 'Rule priority' }}</span></div>
+    <div class="metric-card"><span class="metric-label">High</span><strong>{{ counts.high }}</strong><span class="metric-note">ML exposure</span></div>
+    <div class="metric-card"><span class="metric-label">Medium</span><strong>{{ counts.medium }}</strong><span class="metric-note">ML exposure</span></div>
+    <div class="metric-card"><span class="metric-label">Unavailable</span><strong>{{ counts.unavailable }}</strong><span class="metric-note">Service evidence incomplete or unsupported</span></div>
+    <div class="metric-card"><span class="metric-label">Low</span><strong>{{ counts.low }}</strong><span class="metric-note">ML exposure</span></div>
   </section>
   {% endif %}
 
   <section id="hosts" class="panel evidence-section">
     <div class="section-heading">
       <div><p class="eyebrow">Selected scan</p><h2>Host observations</h2></div>
-      <div class="filter-links" aria-label="Filter by {{ 'ML exposure' if mode == 'ml' else 'rule priority' }}">
+      <div class="filter-links" aria-label="Filter by ML exposure">
         <a href="{{ url_for('dashboard', scan_id=scan.scan_id, mode=mode, priority='all') }}#hosts" {% if priority == 'all' %}aria-current="true"{% endif %}>All</a>
         {% for item in priorities %}<a href="{{ url_for('dashboard', scan_id=scan.scan_id, mode=mode, priority=item) }}#hosts" {% if priority == item %}aria-current="true"{% endif %}>{{ item|title }}</a>{% endfor %}
       </div>
@@ -56,13 +61,16 @@
     {% if devices %}
       <div class="table-scroll">
         <table>
-          <caption class="sr-only">Hosts in scan {{ scan.scan_id }} with {{ 'experimental ML exposure' if mode == 'ml' else 'rule priority' }} and service count</caption>
-          <thead><tr><th scope="col">IP address</th><th scope="col">{{ 'Experimental ML exposure' if mode == 'ml' else 'Rule priority' }}</th><th scope="col">Open services</th><th scope="col">Vendor hint</th><th scope="col">Evidence</th></tr></thead>
+          <caption class="sr-only">Hosts in scan {{ scan.scan_id }} with experimental ML exposure and service count</caption>
+          <thead><tr><th scope="col">IP address</th><th scope="col">MAC address</th><th scope="col">Device identity</th><th scope="col">Experimental ML exposure</th><th scope="col">Assessment status</th><th scope="col">Open services</th><th scope="col">Vendor hint</th><th scope="col">Evidence</th></tr></thead>
           <tbody>
             {% for device in devices %}
               <tr>
                 <td class="mono">{{ device.ip_address }}</td>
+                <td class="mono">{{ device.display_mac }}</td>
+                <td>{{ device.display_device_type }}</td>
                 <td><span class="priority priority-{{ device.view_level }}">{{ device.view_level|title }}</span></td>
+                <td>{{ {'available': 'Reviewed lab profile', 'candidate': 'Unvalidated estimate', 'unavailable': 'Insufficient or unsupported evidence'}[device.experimental_ml.status] }}</td>
                 <td>{{ device.service_count }}</td>
                 <td>{{ device.display_vendor }}</td>
                 <td><a href="{{ url_for('dashboard', scan_id=scan.scan_id, mode=mode, priority=priority, device_id=device.device_id) }}#detail">Inspect</a></td>
@@ -71,7 +79,7 @@
           </tbody>
         </table>
       </div>
-    {% else %}<p class="empty-copy">{{ 'No hosts match this priority filter.' if priority != 'all' else 'This scan has no saved host observations.' }}</p>{% endif %}
+    {% else %}<p class="empty-copy">{{ 'No hosts match this exposure filter.' if priority != 'all' else 'This scan has no saved host observations.' }}</p>{% endif %}
   </section>
 
   {% if detail %}
@@ -79,25 +87,38 @@
     <p class="eyebrow">Evidence detail · Scan #{{ scan.scan_id }}</p>
     <div class="section-heading"><h2 id="detail-title" class="mono">{{ detail.ip_address }}</h2><span class="priority priority-{{ detail.view_level }}">{{ detail.view_level|title }}</span></div>
     <dl class="detail-grid">
-      {% if mode == 'ml' %}
-      <div><dt>Experimental ML exposure</dt><dd>{{ detail.view_level|title }}{% if detail.experimental_ml.status == 'available' %} · {{ detail.experimental_ml.model_version }}{% endif %}</dd></div>
-      {% if detail.experimental_ml.status == 'available' %}
+      <div><dt>Experimental ML exposure</dt><dd>{{ detail.view_level|title }}{% if detail.experimental_ml.prediction %} · {{ detail.experimental_ml.model_version }}{% endif %}</dd></div>
+      <div><dt>Assessment note</dt><dd>{{ detail.experimental_ml.reason }}</dd></div>
+      <div><dt>Assessment time</dt><dd>{{ readable_time(detail.experimental_ml.assessed_at) }} · {{ 'Saved with scan' if detail.experimental_ml.assessment_source == 'saved' else 'Recalculated from saved evidence' }}</dd></div>
+      {% if detail.experimental_ml.prediction %}
       <div><dt>Observed model inputs</dt><dd>{% for name, value in detail.experimental_ml.features.items() %}<span class="mono">{{ name }}={{ value }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</dd></div>
       <div><dt>Class score</dt><dd>{{ '%.3f'|format(detail.experimental_ml.class_score) }} for {{ detail.view_level }}. Mean tree root score {{ '%.3f'|format(detail.experimental_ml.baseline_score) }} plus the path effects below equals this score.</dd></div>
       <div><dt>Strongest decision path features</dt><dd>{% for feature in detail.experimental_ml.path_features[:5] %}<span class="mono">{{ feature.name }} {{ '%+.3f'|format(feature.effect) }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</dd></div>
       {% endif %}
-      {% else %}
-      <div><dt>Rule explanation</dt><dd>{{ detail.explanation or 'No rule explanation was saved for this host.' }}</dd></div>
-      <div><dt>Rule version</dt><dd>{{ detail.rule_version or 'Unavailable' }}</dd></div>
-      {% endif %}
       <div><dt>Observed services</dt><dd>{{ detail.service_summary or 'None recorded' }}</dd></div>
-      <div><dt>Identification</dt><dd>{{ detail.display_vendor }} · {{ detail.display_device_type }}</dd></div>
+      <div><dt>MAC address</dt><dd class="mono">{{ detail.display_mac }}</dd></div>
+      <div><dt>Vendor hint</dt><dd>{{ detail.display_vendor }}</dd></div>
+      <div><dt>Device identity</dt><dd>{{ detail.display_device_type }}</dd></div>
+      <div><dt>Recorded identity score</dt><dd>{{ detail.identity_confidence_text }}</dd></div>
+      <div><dt>Service-based hint</dt><dd>{{ detail.service_identity_hint }}</dd></div>
+      <div><dt>Identity uncertainty</dt><dd>{{ detail.identity_uncertainty_note }}</dd></div>
     </dl>
-    <p class="detail-note">Vendor and device type are identification hints. This record does not verify a physical asset role.</p>
-    {% if mode == 'ml' %}
-    <p class="detail-note">These values explain the model's calculation. They do not prove a vulnerability or establish accuracy on real devices.</p>
-    {% if detail.recommendations %}<h3>Advice based on observed services</h3><ul>{% for advice in detail.recommendations %}<li>{{ advice.message }} <small>Evidence: {{ advice.evidence }} · {{ advice.catalog_version }} · <a href="{{ advice.source }}">Reviewed guidance</a></small></li>{% endfor %}</ul>{% endif %}
-    {% endif %}
+    <p class="detail-note">A MAC vendor or open service does not verify a physical device or its role.{% if detail.service_count == 0 %} No open services were recorded; check scan coverage before relying on the assessment.{% endif %}</p>
+    <p class="detail-note">The class score is uncalibrated. These values explain the model's calculation; they do not prove a vulnerability or establish accuracy on real devices.</p>
+    {% if detail.recommendations %}<h3>Advice based on observed services</h3><ul>{% for advice in detail.recommendations %}<li>
+      {% if advice.requires_confirmation and not advice.confirmed %}
+        <p>Potentially disruptive advice is available for {{ advice.evidence }}.</p>
+        <form method="post" action="{{ url_for('confirm_advice') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="kind" value="device"><input type="hidden" name="scan_id" value="{{ scan.scan_id }}">
+          <input type="hidden" name="device_id" value="{{ detail.device_id }}"><input type="hidden" name="advice_id" value="{{ advice.id }}">
+          <label class="checkbox-row"><input type="checkbox" name="confirmed" value="yes" required> I understand a service change may interrupt this device; I will confirm with its owner before acting.</label>
+          <button class="button button-secondary" type="submit">Confirm and show advice</button>
+        </form>
+      {% else %}
+        {{ advice.message }} <small>Evidence: {{ advice.evidence }} · {{ advice.catalog_version }} · <a href="{{ advice.source }}">Reviewed guidance</a>{% if advice.requires_confirmation %} · Owner review required before changes{% endif %}</small>
+      {% endif %}
+    </li>{% endfor %}</ul>{% endif %}
   </section>
   {% endif %}
 {% endif %}

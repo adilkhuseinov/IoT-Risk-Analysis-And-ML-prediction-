@@ -13,11 +13,12 @@
       <div class="brand"><span class="brand-mark" aria-hidden="true">◈</span><span>IoT Risk Lab</span></div>
       {% if current_user %}
       <nav class="main-nav" aria-label="Main navigation">
-        <a href="{{ url_for('dashboard', mode=dashboard_mode) }}" {% if request.path == '/' %}aria-current="page"{% endif %}>Overview</a>
-        <a href="{{ url_for('inventory', mode=dashboard_mode) }}" {% if request.path == '/inventory' %}aria-current="page"{% endif %}>Inventory</a>
+        <a href="{{ url_for('dashboard', mode='ml') }}" {% if request.path == '/' and request.args.get('mode', 'ml') != 'attack' %}aria-current="page"{% endif %}>Overview</a>
+        <a href="{{ url_for('inventory', mode='ml') }}" {% if request.path == '/inventory' %}aria-current="page"{% endif %}>Inventory</a>
         <a href="{{ url_for('history') }}" {% if request.path == '/history' %}aria-current="page"{% endif %}>History</a>
         <a href="{{ url_for('dashboard', mode='attack') }}" {% if request.args.get('mode') == 'attack' %}aria-current="page"{% endif %}>Attack analysis</a>
         {% if current_user.role == 'admin' %}<a href="{{ url_for('scan_page') }}" {% if request.path == '/scan' %}aria-current="page"{% endif %}>Scan</a>{% endif %}
+        {% if current_user.role == 'admin' %}<a href="{{ url_for('accounts') }}" {% if request.path == '/accounts' %}aria-current="page"{% endif %}>Accounts</a>{% endif %}
       </nav>
       <div class="account-actions">
         <span class="account-label">{{ current_user.username }} <span class="role-badge">{{ current_user.role }}</span></span>
