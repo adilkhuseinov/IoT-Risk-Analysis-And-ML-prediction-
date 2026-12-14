@@ -106,18 +106,7 @@
     <p class="detail-note">A MAC vendor or open service does not verify a physical device or its role.{% if detail.service_count == 0 %} No open services were recorded; check scan coverage before relying on the assessment.{% endif %}</p>
     <p class="detail-note">The class score is uncalibrated. These values explain the model's calculation; they do not prove a vulnerability or establish accuracy on real devices.</p>
     {% if detail.recommendations %}<h3>Advice based on observed services</h3><ul>{% for advice in detail.recommendations %}<li>
-      {% if advice.requires_confirmation and not advice.confirmed %}
-        <p>Potentially disruptive advice is available for {{ advice.evidence }}.</p>
-        <form method="post" action="{{ url_for('confirm_advice') }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <input type="hidden" name="kind" value="device"><input type="hidden" name="scan_id" value="{{ scan.scan_id }}">
-          <input type="hidden" name="device_id" value="{{ detail.device_id }}"><input type="hidden" name="advice_id" value="{{ advice.id }}">
-          <label class="checkbox-row"><input type="checkbox" name="confirmed" value="yes" required> I understand a service change may interrupt this device; I will confirm with its owner before acting.</label>
-          <button class="button button-secondary" type="submit">Confirm and show advice</button>
-        </form>
-      {% else %}
-        {{ advice.message }} <small>Evidence: {{ advice.evidence }} · {{ advice.catalog_version }} · <a href="{{ advice.source }}">Reviewed guidance</a>{% if advice.requires_confirmation %} · Owner review required before changes{% endif %}</small>
-      {% endif %}
+      {{ advice.message }} <small>Evidence: {{ advice.evidence }} · <a href="{{ advice.source }}">Reviewed guidance</a>{% if advice.requires_confirmation %} · Confirm with the device owner before making changes{% endif %}</small>
     </li>{% endfor %}</ul>{% endif %}
   </section>
   {% endif %}

@@ -164,8 +164,6 @@ def create_app(test_config: dict | None = None) -> Flask:
                 device["experimental_ml"] = assessment_for_device(connection, scan, device)
         for device in devices:
             device["recommendations"] = exposure_advice(device["experimental_ml"])
-            for advice in device["recommendations"]:
-                advice["confirmed"] = confirmation_key("device", device["device_id"], advice) in session.get("confirmed_advice", [])
         return scans, scan, devices
 
     @app.route("/login", methods=["GET", "POST"])
@@ -449,27 +447,6 @@ def create_app(test_config: dict | None = None) -> Flask:
             abort(400, "Confirm that a device or service change may interrupt operation.")
         kind = request.form.get("kind")
         advice_id = request.form.get("advice_id")
-        if kind == "device":
-            scan_id = request.form.get("scan_id", type=int)
-            device_id = request.form.get("device_id", type=int)
-            with closing(get_connection()) as connection:
-                scan = connection.execute(
-                    "SELECT scan_id, target_range, scan_mode FROM scan WHERE scan_id = ? AND status = 'completed'",
-                    (scan_id,),
-                ).fetchone()
-                device = next((row for row in load_devices(connection, scan_id)
-                               if row["device_id"] == device_id), None) if scan else None
-                result = assessment_for_device(connection, dict(scan), device) if device else None
-            if scan is None or device is None:
-                abort(404)
-            advice_items = exposure_advice(result)
-            item = next((row for row in advice_items if row["id"] == advice_id
-                         and row["requires_confirmation"]), None)
-            if item is None:
-                abort(404)
-            add_confirmation(confirmation_key("device", device_id, item))
-            return redirect(url_for("dashboard", mode="ml", scan_id=scan_id,
-                                    device_id=device_id) + "#detail")
         if kind == "flow":
             capture_id = request.form.get("capture_id", type=int)
             flow_id = request.form.get("flow_id", type=int)

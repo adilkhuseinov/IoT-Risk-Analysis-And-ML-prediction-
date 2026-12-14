@@ -23,7 +23,7 @@ def authenticated_client(tmp_path, monkeypatch):
     return client, user_id, token
 
 
-def test_exposure_advice_confirmation_and_complete_csv(tmp_path, monkeypatch):
+def test_exposure_advice_is_shown_directly_and_complete_csv(tmp_path, monkeypatch):
     client, user_id, token = authenticated_client(tmp_path, monkeypatch)
     scan_id = save_demo_scan(user_id, "192.168.1.0/24")
     with database.get_connection() as connection:
@@ -33,20 +33,13 @@ def test_exposure_advice_confirmation_and_complete_csv(tmp_path, monkeypatch):
         ).fetchone()[0]
 
     detail_url = f"/?mode=ml&scan_id={scan_id}&device_id={device_id}"
-    before = client.get(detail_url).get_data(as_text=True)
-    assert "Verify the observed service list" in before
-    assert "Potentially disruptive advice is available for has_telnet = 1" in before
-    assert "Review whether Telnet is needed" not in before
-
-    form = {"csrf_token": token, "kind": "device", "scan_id": scan_id,
-            "device_id": device_id, "advice_id": "review_telnet"}
-    assert client.post("/advice/confirm", data=form).status_code == 400
-    assert client.post("/advice/confirm", data={**form, "confirmed": "yes",
-                                                "advice_id": "invalid"}).status_code == 404
-    assert client.post("/advice/confirm", data={**form, "confirmed": "yes"}).status_code == 302
-    after = client.get(detail_url).get_data(as_text=True)
-    assert "Review whether Telnet is needed" in after
-    assert "Owner review required before changes" in after
+    detail = client.get(detail_url).get_data(as_text=True)
+    assert "Verify the observed service list" in detail
+    assert "Review whether Telnet is needed" in detail
+    assert "Evidence: has_telnet = 1" in detail
+    assert "Confirm and show advice" not in detail
+    assert 'action="/advice/confirm"' not in detail
+    assert "Confirm with the device owner before making changes" in detail
 
     assert client.get("/export.csv").status_code == 405
     export = {"csrf_token": token, "mode": "ml", "scan_id": scan_id}
