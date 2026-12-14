@@ -17,14 +17,16 @@ Open `http://127.0.0.1:5000/`. The existing Mac database and account hashes are 
 
 ## Dashboard results
 
-Choose **Rule priorities** (`?mode=rules`) or **Experimental ML exposure** (`?mode=ml`). The selected view and its CSV show only that result type. A new scan records observed services and rule assessments. The ML view computes predictions from the saved reviewed v3 model for unchanged, eligible Docker lab service profiles; excluded profiles, changed signatures, and non-lab hosts show **Unavailable**.
+Choose **Rule priorities** (`?mode=rules`), **Experimental ML exposure** (`?mode=ml`), or **Attack analysis** (`?mode=attack`). Each view and CSV contains only its selected result type. A new scan records observed services and rule assessments. The ML exposure view explains its seven model inputs, uncalibrated class score, and decision path feature effects for unchanged, eligible Docker lab service profiles. Excluded profiles, changed signatures, and non-lab hosts show **Unavailable**.
+
+Attack analysis imports saved Zeek JSON log directories through an admin-only form. Set `LAB_CAPTURE_ROOT` to the directory containing those saved captures; on Mac the default is the sibling Future Training lab-capture directory. Viewers can inspect imported flows. The ToN_IoT model uses source-IP-grouped evaluation and a separate benign and authorised-scan lab check. Only backdoor, DDoS, DoS, injection, and ransomware pass the current internal gates; normal, MITM, password, scanning, and XSS show **Unavailable**. These categories are experimental flow classifications, not confirmed incidents or real-device accuracy claims. Advice is tied to observed evidence and supported results; the app never applies changes.
 
 The v3 model was trained on 21 human-reviewed simulated profiles. Its internal leave-one-profile-out result was 15/21 correct (71.4%). This is not a real-device accuracy estimate or a trained combined device-risk model. [The presentation runbook](presentation/DEMO.md) gives the Ubuntu demo sequence and evidence wording.
 
 ## Contents
 
 - `app/`: Flask routes, authentication, dashboard queries, scanner, rules, and v3 inference.
-- `data/`: the three v3 runtime files, Mac SQLite database, and local session secret.
+- `data/`: reviewed exposure and attack runtime artifacts, recommendation catalog, Mac SQLite database, and local session secret.
 - `lab/` and `lab-scans/`: scripts and saved scan evidence used for the isolated Docker demo.
 - `presentation/`: demo instructions and screenshots.
 - `tests/`: focused tests for the working app.
