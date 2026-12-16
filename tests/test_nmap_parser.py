@@ -128,3 +128,19 @@ def test_tls_mqtt_and_plain_mqtt_have_distinct_exposure_features(tmp_path):
     assert plain_features["has_mqtt"] == 1
     assert plain_features["insecure_service_count"] == 1
     assert assess_device(plain, plain["services"])["risk_level"] == "medium"
+
+
+def test_real_nmap_doctype_is_accepted_but_entities_are_rejected(tmp_path):
+    import pytest
+
+    body = ('<nmaprun><host><status state="up"/>'
+            '<address addr="172.28.0.10" addrtype="ipv4"/></host></nmaprun>')
+    ok = tmp_path / "ok.xml"
+    ok.write_text('<?xml version="1.0"?>\n<!DOCTYPE nmaprun>\n' + body, encoding="utf-8")
+    assert parse_nmap_xml(ok)[0]["ip_address"] == "172.28.0.10"
+
+    bad = tmp_path / "bad.xml"
+    bad.write_text('<?xml version="1.0"?>\n<!DOCTYPE nmaprun [<!ENTITY x "y">]>\n' + body,
+                   encoding="utf-8")
+    with pytest.raises(ValueError):
+        parse_nmap_xml(bad)

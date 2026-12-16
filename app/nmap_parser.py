@@ -1,12 +1,15 @@
+import re
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
 
 def parse_nmap_xml(xml_path: str | Path) -> list[dict]:
     raw = Path(xml_path).read_bytes()
-    # Nmap output never needs DTDs or entities; refuse them (XML entity attacks).
-    if b"<!DOCTYPE" in raw or b"<!ENTITY" in raw:
-        raise ValueError("Nmap XML must not contain DOCTYPE or ENTITY declarations")
+    # Nmap writes a bare "<!DOCTYPE nmaprun>"; any other DTD, internal subset
+    # or entity declaration is refused (XML entity attacks).
+    stripped = re.sub(rb"<!DOCTYPE\s+nmaprun\s*>", b"", raw)
+    if b"<!DOCTYPE" in stripped or b"<!ENTITY" in stripped:
+        raise ValueError("Nmap XML must not contain entity or custom DOCTYPE declarations")
     root = ET.fromstring(raw)  # nosec B314 - DTDs rejected above
     devices = []
 
