@@ -1,0 +1,8 @@
+$ python3 presentation/capture_model_terminal_output.py review
+source: saved integrated sufficiency review and human queue
+review rows: 8
+assistant deferred: 8
+review final labels blank: 8
+human decisions blank: 8
+queue final labels blank: 8
+combined-risk model trained: no

@@ -1,0 +1,8 @@
+$ python3 presentation/capture_model_terminal_output.py inference
+source: live v4 inference from saved scan-14 service observations
+172.28.0.40: status=available, class=high
+  model=scan-exposure-rf-v4-reviewed, score=0.7271785714285715
+  note=Matches a reviewed lab profile; internal experiment.
+172.28.0.20: status=unavailable, class=Unavailable
+  model=none, score=none
+  note=A recorded service or protocol is outside the exposure model's training features.

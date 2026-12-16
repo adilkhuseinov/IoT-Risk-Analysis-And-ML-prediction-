@@ -1,0 +1,13 @@
+$ python3 presentation/capture_model_terminal_output.py metrics
+source: saved v4 evaluation; simulated Docker profiles
+model: scan-exposure-rf-v4-reviewed
+validation: leave_one_profile_out
+reviewed profiles: 21
+correct classifications: 17/21 (81.0%)
+macro F1: 0.813
+High recall: 6/8 (75.0%)
+feature columns: 8
+scikit-learn: 1.9.1
+comparison v3 Random Forest: 15/21
+comparison v4 Decision Tree: 19/21
+comparison rule baseline: 21/21
