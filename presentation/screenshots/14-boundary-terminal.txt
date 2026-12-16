@@ -1,6 +1,0 @@
-$ bash presentation/capture_lab_terminal_output.sh boundary
-scope: isolated Docker scenario replicas; TCP reachability only
-total TCP paths checked: 37
-checks passed: 37
-permitted paths: 17
-denied paths: 20

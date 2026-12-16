@@ -12,7 +12,6 @@ import json
 import subprocess
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
-from pathlib import Path
 
 from lab.scenario_boundaries import IMAGE, NETWORKS, ROOT
 

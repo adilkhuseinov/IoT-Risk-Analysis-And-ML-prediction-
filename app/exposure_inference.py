@@ -64,6 +64,9 @@ def excluded_profiles() -> dict[str, tuple[tuple[int, str, str], ...]]:
 @lru_cache(maxsize=1)
 def model_bundle() -> dict:
     metrics = json.loads(METRICS.read_text(encoding="utf-8"))
+    # Verify the pickle-based artifact before loading it.
+    if hashlib.sha256(ARTIFACT.read_bytes()).hexdigest() != metrics.get("artifact_sha256"):
+        raise ValueError("Reviewed v4 artifact hash mismatch")
     bundle = joblib.load(ARTIFACT)
     columns = bundle["feature_columns"]
     if (metrics["status"] != "human_review_complete"

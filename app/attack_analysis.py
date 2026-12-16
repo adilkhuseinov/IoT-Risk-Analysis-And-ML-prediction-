@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -39,14 +40,12 @@ def model_bundle() -> tuple[dict, dict]:
 
 
 def capture_root(configured: str | None = None) -> Path:
+    configured = configured or os.environ.get("IOT_CAPTURE_ROOT")
     if configured:
         return Path(configured).expanduser().resolve()
     sibling = DATA_DIR.parent.parent / "IoT-Risk-Future-Training/data/external/lab-captures"
-    shared = Path("/media/psf/Home/Desktop/Investigation/IoT-Risk-Future-Training/data/external/lab-captures")
     if sibling.is_dir():
         return sibling.resolve()
-    if shared.is_dir():
-        return shared.resolve()
     return (DATA_DIR.parent / "lab-captures").resolve()
 
 

@@ -1,6 +1,7 @@
 {
   "status": "human_review_complete",
   "model_version": "scan-exposure-rf-v4-reviewed",
+  "artifact_sha256": "688f7aef532ddb0113a7f160e380979fb158d7ac51ad4ed771185e36eedef6fd",
   "source_file": "data/exposure_review_scan_14_working.csv",
   "source_sha256": "5ff922736bf16c1ea94f801a066f89e9680d4ea6623ed9a0d425494923d9a63f",
   "scan_id": 14,

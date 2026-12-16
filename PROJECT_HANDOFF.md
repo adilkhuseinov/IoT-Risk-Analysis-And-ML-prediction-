@@ -14,8 +14,10 @@ The Mac project is `/Users/adil/Desktop/Investigation/IoT-Risk-Analysis-And-ML-p
 
 ## Files to retain
 
-Keep `data/exposure_model_v4.joblib`, `data/exposure_model_v4_metrics.json`, and `data/exposure_review_scan_14_working.csv` together. The approved attack runtime pair is `data/ton_iot_attack_multiclass_v4.joblib` and its metrics JSON; the advice catalog is `data/recommendation_catalog_v1.json`. The retired depth15-v3 attack artifact is archived in Future Training because its 355 extra fitting rows lack a source manifest. The Mac `data/iot_risk.db` contains local accounts and scan history; `data/.flask-secret-key` holds the local Flask session secret. The Ubuntu VM has its own database. Training inputs, raw captures, other models, and research scripts are in the sibling training folder.
+Keep `data/exposure_model_v4.joblib`, `data/exposure_model_v4_metrics.json`, and `data/exposure_review_scan_14_working.csv` together. The approved attack runtime pair is `data/ton_iot_attack_multiclass_v4.joblib` and its metrics JSON; the advice catalog is `data/recommendation_catalog_v2.json`. The retired depth15-v3 attack artifact is archived in Future Training because its 355 extra fitting rows lack a source manifest. The Mac `data/iot_risk.db` contains local accounts and scan history; `data/.flask-secret-key` holds the local Flask session secret. The Ubuntu VM has its own database. Training inputs, raw captures, other models, and research scripts are in the sibling training folder.
 
 ## Continue
 
-Run `PYTHONPATH=. .venv/bin/python -m pytest -q` in this folder before a demo. Follow `presentation/DEMO.md` for the Ubuntu presentation. For new model training, start with the sibling folder's `README.md` and the reviewed label provenance in `data/EXPOSURE_SCAN14_REVIEW_AND_MODEL.md`. Keep draft combined labels out of supervised training until they receive final review.
+Run `PYTHONPATH=. .venv/bin/python -m pytest -q` in this folder before a demo. The demo material is kept outside this folder. For new model training, start with the sibling folder's `README.md` and the reviewed label provenance in `data/EXPOSURE_SCAN14_REVIEW_AND_MODEL.md`. Keep draft combined labels out of supervised training until they receive final review.
+
+On the Ubuntu VM, set `IOT_CAPTURE_ROOT` to the folder of saved Zeek captures if the sibling training folder is not present.

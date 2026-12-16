@@ -48,6 +48,7 @@ def main() -> None:
     metrics = {
         "status": "human_review_complete",
         "model_version": MODEL_VERSION,
+        "artifact_sha256": hashlib.sha256(ARTIFACT.read_bytes()).hexdigest(),
         "source_file": cmp.DATA_PATH.relative_to(ROOT).as_posix(),
         "source_sha256": hashlib.sha256(cmp.DATA_PATH.read_bytes()).hexdigest(),
         "scan_id": 14, "source_type": "simulated",

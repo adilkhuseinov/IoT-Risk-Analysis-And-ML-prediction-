@@ -1,7 +1,0 @@
-$ bash presentation/capture_lab_terminal_output.sh sh05
-capture: scenario_sh05_status_20261210b
-numbered HTTP fixtures: 12
-responses matching fixtures: 12
-unique linked Zeek flows: 12
-packet drops: 0
-final combined label: null

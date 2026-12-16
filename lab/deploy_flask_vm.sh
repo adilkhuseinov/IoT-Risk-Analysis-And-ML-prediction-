@@ -29,16 +29,11 @@ if test -f "$target_dir/data/ton_iot_attack_multiclass_v1_metrics.json"; then
   mv "$target_dir/data/ton_iot_attack_multiclass_v1_metrics.json" "$target_dir/data/model_backups/ton_iot_attack_multiclass_depth15_v3_unreproduced_metrics.json"
 fi
 install -m 0644 "$source_dir/data/recommendation_catalog_v2.json" "$target_dir/data/recommendation_catalog_v2.json"
-mkdir -p "$target_dir/presentation/screenshots"
-install -m 0644 "$source_dir/presentation/DEMO.md" "$target_dir/presentation/DEMO.md"
 install -m 0644 "$source_dir/lab/verify_flask_vm.py" "$target_dir/lab/verify_flask_vm.py"
-install -m 0644 "$source_dir/lab/capture_presentation.py" "$target_dir/lab/capture_presentation.py"
-install -m 0644 "$source_dir/lab/write_docker_check.py" "$target_dir/lab/write_docker_check.py"
 install -m 0644 "$source_dir/lab/capture_xss_validation.py" "$target_dir/lab/capture_xss_validation.py"
 install -m 0644 "$source_dir/lab/capture_password_validation.py" "$target_dir/lab/capture_password_validation.py"
 install -m 0644 "$source_dir/lab/process_attack_capture.py" "$target_dir/lab/process_attack_capture.py"
 install -m 0644 "$source_dir/lab/audit_attack_captures.py" "$target_dir/lab/audit_attack_captures.py"
-rsync -a --exclude='*.html' "$source_dir/presentation/screenshots/" "$target_dir/presentation/screenshots/"
 
 "$target_dir/.venv/bin/python" -m pip install 'Flask>=3.1,<4'
 

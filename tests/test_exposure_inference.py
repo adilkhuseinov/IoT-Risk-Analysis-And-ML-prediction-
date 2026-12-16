@@ -44,3 +44,25 @@ def test_reviewed_candidate_and_insufficient_evidence():
     assert experimental_exposure(SCAN, {**host, "services": []})["status"] == "unavailable"
     assert experimental_exposure(SCAN, device("172.28.0.240", "1883/tcp mqtt"))["status"] == "unavailable"
     assert experimental_exposure(SCAN, device("172.28.0.240", "443/udp https"))["status"] == "unavailable"
+
+
+def test_v4_artifact_hash_is_checked_before_loading(tmp_path, monkeypatch):
+    import json
+    from app import exposure_inference as ei
+
+    metrics = json.loads(ei.METRICS.read_text(encoding="utf-8"))
+    metrics["artifact_sha256"] = "0" * 64
+    bad = tmp_path / "metrics.json"
+    bad.write_text(json.dumps(metrics), encoding="utf-8")
+    monkeypatch.setattr(ei, "METRICS", bad)
+    ei.model_bundle.cache_clear()
+    try:
+        try:
+            ei.model_bundle()
+        except ValueError as error:
+            assert "hash mismatch" in str(error)
+        else:
+            raise AssertionError("tampered artifact hash was accepted")
+    finally:
+        monkeypatch.undo()
+        ei.model_bundle.cache_clear()

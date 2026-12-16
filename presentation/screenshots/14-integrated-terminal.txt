@@ -1,7 +1,0 @@
-$ bash presentation/capture_lab_terminal_output.sh integrated
-scope: synthetic lab provenance audit; no human or final label decision
-review queue rows: 8
-role-to-flow links: 190
-unique linked outer Zeek flows: 155
-scenario_home_fullwindow_20261209c: interfaces=7, open_ports=8, service_operations=40, linked_operations=85, packet_drops=0
-scenario_industrial_fullwindow_20261209a: interfaces=8, open_ports=9, service_operations=40, linked_operations=70, packet_drops=0

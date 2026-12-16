@@ -3,7 +3,11 @@ import xml.etree.ElementTree as ET
 
 
 def parse_nmap_xml(xml_path: str | Path) -> list[dict]:
-    root = ET.parse(xml_path).getroot()
+    raw = Path(xml_path).read_bytes()
+    # Nmap output never needs DTDs or entities; refuse them (XML entity attacks).
+    if b"<!DOCTYPE" in raw or b"<!ENTITY" in raw:
+        raise ValueError("Nmap XML must not contain DOCTYPE or ENTITY declarations")
+    root = ET.fromstring(raw)  # nosec B314 - DTDs rejected above
     devices = []
 
     for host in root.findall("host"):

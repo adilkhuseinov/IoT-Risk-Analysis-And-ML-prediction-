@@ -77,7 +77,7 @@ def test_comparison_uses_saved_assessments_and_cautious_identity_matching(tmp_pa
 def test_ip_only_match_is_unverified_and_legacy_assessment_is_recalculated(tmp_path, monkeypatch):
     _, users = setup_app(tmp_path, monkeypatch)
     first_id = save_demo_scan(users["admin"], "192.168.1.0/24")
-    second_id = save_demo_scan(users["admin"], "192.168.1.0/24")
+    save_demo_scan(users["admin"], "192.168.1.0/24")
     with database.get_connection() as connection:
         connection.execute(
             "UPDATE device_observation SET mac_address = NULL WHERE scan_id = ? AND ip_address = '192.168.1.1'",
